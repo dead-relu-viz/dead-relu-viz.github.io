@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><title>Dead neurons</title></head><body style="margin:16px;background:#f9f9f9"><div class="dnv" id="dnveb5a5174e4">
+<style>
+#dnveb5a5174e4 { position: relative; color-scheme: light; font: 12px/1.4 system-ui, -apple-system, "Segoe UI", Arial, sans-serif;
+  color: #191919; background: #ffffff; border: 1px solid rgba(11,11,11,0.10); border-radius: 8px; padding: 10px 12px 12px; max-width: 100%; box-sizing: border-box; }
+#dnveb5a5174e4 * { box-sizing: border-box; }
+#dnveb5a5174e4 .dnv-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 18px; margin-bottom: 6px; }
+#dnveb5a5174e4 .dnv-title { font-size: 13px; }
+#dnveb5a5174e4 .dnv-muted, #dnveb5a5174e4 .dnv-stat { color: #666666; }
+#dnveb5a5174e4 .dnv-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; color: #666666; font-size: 11px; margin-left: auto; }
+#dnveb5a5174e4 .dnv-key { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+#dnveb5a5174e4 .dnv-key i { width: 12px; height: 12px; border-radius: 3px; border: 1px solid rgba(11,11,11,0.18); display: inline-block; }
+#dnveb5a5174e4 .dnv-strip { display: flex; gap: 6px; margin: 4px 0 8px; }
+#dnveb5a5174e4 .dnv-axis { display: flex; flex-direction: column; justify-content: space-between; height: 56px; font-size: 10px; color: #666666; text-align: right; font-variant-numeric: tabular-nums; }
+#dnveb5a5174e4 .dnv-groups { display: flex; gap: 8px; flex: 1 1 auto; min-width: 0; }
+#dnveb5a5174e4 .dnv-group { min-width: 0; }
+#dnveb5a5174e4 .dnv-bars { display: flex; gap: 2px; height: 56px; border-bottom: 1px solid #c2c2c2; }
+#dnveb5a5174e4 .dnv-bar { flex: 1 1 0; min-width: 1px; height: 100%; display: flex; align-items: flex-end; cursor: pointer; border-radius: 2px; }
+#dnveb5a5174e4 .dnv-bar:hover, #dnveb5a5174e4 .dnv-bar.on { background: #eef3fc; }
+#dnveb5a5174e4 .dnv-bar.on { box-shadow: inset 0 0 0 1px #257de0; }
+#dnveb5a5174e4 .dnv-bar i { display: block; width: 100%; border-radius: 3px 3px 0 0; }
+#dnveb5a5174e4 .dnv-bar i.dnv-tick { height: 3px; border-radius: 1px; }
+#dnveb5a5174e4 .dnv-glabel { font-size: 10px; color: #666666; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-top: 2px; }
+#dnveb5a5174e4 .dnv-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px; margin-bottom: 6px; }
+#dnveb5a5174e4 .dnv-find { width: 220px; font: inherit; padding: 3px 8px; border: 1px solid #c9d1d9; border-radius: 6px; background: #fff; color: inherit; }
+#dnveb5a5174e4 .dnv-find.miss { border-color: #dc3c3d; }
+#dnveb5a5174e4 .dnv-btns { display: inline-flex; }
+#dnveb5a5174e4 .dnv-btns button { font: inherit; min-width: 30px; padding: 3px 8px; border: 1px solid #c9d1d9; background: #fff; color: inherit; cursor: pointer; margin-left: -1px; }
+#dnveb5a5174e4 .dnv-btns button:first-child { border-radius: 6px 0 0 6px; margin-left: 0; }
+#dnveb5a5174e4 .dnv-btns button:last-child { border-radius: 0 6px 6px 0; }
+#dnveb5a5174e4 .dnv-btns button:hover { background: #f3f4f6; }
+#dnveb5a5174e4 .dnv-zoom { color: #666666; font-variant-numeric: tabular-nums; min-width: 38px; }
+#dnveb5a5174e4 .dnv-info { color: #666666; flex: 1 1 240px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#dnveb5a5174e4 .dnv-view { overflow: auto; border: 1px solid #e7e7e7; border-radius: 6px; background: #ffffff; resize: vertical; min-height: 160px; cursor: grab; user-select: none; outline: none; }
+#dnveb5a5174e4 .dnv-view.dnv-grab { cursor: grabbing; }
+#dnveb5a5174e4 .dnv-stage { display: flex; align-items: center; justify-content: center; width: max-content; height: max-content; min-width: 100%; min-height: 100%; padding: 16px; }
+#dnveb5a5174e4 .dnv-stage svg { display: block; flex: none; }
+#dnveb5a5174e4 svg g.node { cursor: pointer; }
+#dnveb5a5174e4 svg g.dnv-sel { filter: drop-shadow(0 0 2px #257de0) drop-shadow(0 0 2px #257de0); }
+#dnveb5a5174e4 svg g.dnv-flash { animation: dnveb5a5174e4-flash 1.4s ease-out 2; }
+@keyframes dnveb5a5174e4-flash { 0%, 100% { opacity: 1; } 50% { opacity: 0.25; } }
+#dnveb5a5174e4 .dnv-tip { position: absolute; display: none; pointer-events: none; z-index: 10; max-width: 420px; padding: 5px 8px; border-radius: 6px;
+  background: #191919; color: #efefef; font-size: 11.5px; line-height: 1.35; white-space: pre-line; box-shadow: 0 2px 8px rgba(0,0,0,0.18); }
+</style>
+<div class="dnv-head"><div class="dnv-title"><b>Dead channels</b> <span class="dnv-muted">silent on ≥100% of images</span></div><div class="dnv-stat"><span title="dead channels / channels of the evaluated layers">13/116 (11.2%)</span> &middot; <span title="evaluated layers with at least one dead channel">1/3 layers affected</span></div><div class="dnv-legend"><span class="dnv-key"><i style="background:#fcbba1"></i>0–10%</span><span class="dnv-key"><i style="background:#fc9272"></i>10–25%</span><span class="dnv-key"><i style="background:#fb6a4a"></i>25–50%</span><span class="dnv-key"><i style="background:#ef3b2c"></i>50–75%</span><span class="dnv-key"><i style="background:#cb181d"></i>75–100%</span><span class="dnv-key"><i style="background:#c7e9c0"></i>no dead channel</span><span class="dnv-key"><i style="background:#ffffff"></i>not measured</span></div></div>
+<div class="dnv-strip"><div class="dnv-axis"><span>100%</span><span>0%</span></div><div class="dnv-groups" style="max-width:78px"><div class="dnv-group" style="flex:1 1 0"><div class="dnv-bars"><div class="dnv-bar" data-l="conv1" data-t="conv1
+no dead channel"><i class="dnv-tick" style="background:#c7e9c0"></i></div></div></div><div class="dnv-group" style="flex:1 1 0"><div class="dnv-bars"><div class="dnv-bar" data-l="conv2" data-t="conv2
+no dead channel"><i class="dnv-tick" style="background:#c7e9c0"></i></div></div></div><div class="dnv-group" style="flex:1 1 0"><div class="dnv-bars"><div class="dnv-bar" data-l="fc1" data-t="fc1
+20.3% dead channels (13/64)"><i class="" style="height:max(4px,20.31%);background:#fc9272"></i></div></div></div></div></div>
+<div class="dnv-tools">
+  <input class="dnv-find" type="search" list="dnveb5a5174e4-names" spellcheck="false"
+         placeholder="Find a layer, e.g. conv2" aria-label="Find a layer">
+  <datalist id="dnveb5a5174e4-names"><option value="conv1"><option value="conv2"><option value="fc1"></datalist>
+  <span class="dnv-btns">
+    <button data-act="out" title="Zoom out">&minus;</button><button data-act="in" title="Zoom in">+</button><button data-act="fit" title="Show the whole graph">Fit</button><button data-act="width" title="Fit the width">Width</button><button data-act="one" title="Actual size">1:1</button>
+  </span>
+  <span class="dnv-zoom"></span>
+  <span class="dnv-info">Drag to pan &middot; Ctrl+wheel or double-click to zoom &middot; click a layer for details</span>
+</div>
+<div class="dnv-view" tabindex="0" style="height:600px"><div class="dnv-stage"><svg width="224pt" height="702pt"
+ viewBox="0.00 0.00 224.00 702.00" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="graph0" class="graph" transform="scale(1 1) rotate(0) translate(18 684)">
+<title>model</title>
+<polygon fill="white" stroke="none" points="-18,18 -18,-684 206,-684 206,18 -18,18"/>
+<!-- 0 -->
+<g id="dnveb5a5174e4&#45;n0" class="node">
+<title>0</title>
+<g id="a_dnveb5a5174e4&#45;n0"><a xlink:title="input tensor · 3×32×32">
+<path fill="#3d4450" stroke="none" d="M59.33,-637C59.33,-637 128.67,-637 128.67,-637 132.33,-637 136,-640.67 136,-644.33 136,-644.33 136,-651.67 136,-651.67 136,-655.33 132.33,-659 128.67,-659 128.67,-659 59.33,-659 59.33,-659 55.67,-659 52,-655.33 52,-651.67 52,-651.67 52,-644.33 52,-644.33 52,-640.67 55.67,-637 59.33,-637"/>
+<path fill="none" stroke="#3d4450" d="M59.33,-637C59.33,-637 128.67,-637 128.67,-637 132.33,-637 136,-640.67 136,-644.33 136,-644.33 136,-651.67 136,-651.67 136,-655.33 132.33,-659 128.67,-659 128.67,-659 59.33,-659 59.33,-659 55.67,-659 52,-655.33 52,-651.67 52,-651.67 52,-644.33 52,-644.33 52,-640.67 55.67,-637 59.33,-637"/>
+<text xml:space="preserve" text-anchor="start" x="57" y="-645.5" font-family="Arial" font-weight="bold" font-size="10.00" fill="#ffffff">input </text>
+<text xml:space="preserve" text-anchor="start" x="92" y="-645" font-family="Arial" font-size="9.00" fill="#ffffff">3×32×32 </text>
+</a>
+</g>
+</g>
+<!-- 1 -->
+<g id="dnveb5a5174e4&#45;n1" class="node">
+<title>1</title>
+<g id="a_dnveb5a5174e4&#45;n1"><a xlink:title="conv1&#10;no dead channel&#10;Conv2d · 3×32×32 → 20×31×31">
+<path fill="#c7e9c0" stroke="none" d="M14.62,-576C14.62,-576 173.38,-576 173.38,-576 179.38,-576 185.38,-582 185.38,-588 185.38,-588 185.38,-602 185.38,-602 185.38,-608 179.38,-614 173.38,-614 173.38,-614 14.62,-614 14.62,-614 8.62,-614 2.62,-608 2.62,-602 2.62,-602 2.62,-588 2.62,-588 2.62,-582 8.62,-576 14.62,-576"/>
+<path fill="none" stroke="#8fa78a" d="M14.62,-576C14.62,-576 173.38,-576 173.38,-576 179.38,-576 185.38,-582 185.38,-588 185.38,-588 185.38,-602 185.38,-602 185.38,-608 179.38,-614 173.38,-614 173.38,-614 14.62,-614 14.62,-614 8.62,-614 2.62,-608 2.62,-602 2.62,-602 2.62,-588 2.62,-588 2.62,-582 8.62,-576 14.62,-576"/>
+<text xml:space="preserve" text-anchor="start" x="6.62" y="-601.5" font-family="Arial" font-weight="bold" font-size="10.00" fill="#1f2328">Conv2d </text>
+<text xml:space="preserve" text-anchor="start" x="51.62" y="-601" font-family="Arial" font-size="9.00" fill="#1f2328">conv1 </text>
+<text xml:space="preserve" text-anchor="start" x="84.62" y="-601" font-family="Arial" font-size="9.00" fill="#1f2328">3×32×32 → 20×31×31  </text>
+<text xml:space="preserve" text-anchor="start" x="6.62" y="-582.25" font-family="Arial" font-size="10.00" fill="#1f2328">no dead channel  </text>
+</a>
+</g>
+</g>
+<!-- 0&#45;&gt;1 -->
+<g id="edge1" class="edge">
+<title>0&#45;&gt;1</title>
+<path fill="none" stroke="#8c959f" stroke-width="0.9" d="M94,-630.02C94,-627 94,-623.81 94,-620.63"/>
+<polygon fill="#8c959f" stroke="#8c959f" stroke-width="0.9" points="95.93,-620.64 94,-615.14 92.08,-620.64 95.93,-620.64"/>
+</g>
+<!-- 2 -->
+<g id="dnveb5a5174e4&#45;n2" class="node">
+<title>2</title>
+<g id="a_dnveb5a5174e4&#45;n2"><a xlink:title="relu (operation)&#10;20×31×31">
+<path fill="#eef1f4" stroke="none" d="M62.17,-532C62.17,-532 125.83,-532 125.83,-532 129.17,-532 132.5,-535.33 132.5,-538.67 132.5,-538.67 132.5,-545.33 132.5,-545.33 132.5,-548.67 129.17,-552 125.83,-552 125.83,-552 62.17,-552 62.17,-552 58.83,-552 55.5,-548.67 55.5,-545.33 55.5,-545.33 55.5,-538.67 55.5,-538.67 55.5,-535.33 58.83,-532 62.17,-532"/>
+<path fill="none" stroke="#cacccf" d="M62.17,-532C62.17,-532 125.83,-532 125.83,-532 129.17,-532 132.5,-535.33 132.5,-538.67 132.5,-538.67 132.5,-545.33 132.5,-545.33 132.5,-548.67 129.17,-552 125.83,-552 125.83,-552 62.17,-552 62.17,-552 58.83,-552 55.5,-548.67 55.5,-545.33 55.5,-545.33 55.5,-538.67 55.5,-538.67 55.5,-535.33 58.83,-532 62.17,-532"/>
+<text xml:space="preserve" text-anchor="start" x="59.5" y="-538.25" font-family="Arial" font-size="10.00" fill="#1f2328">relu </text>
+<text xml:space="preserve" text-anchor="start" x="84.25" y="-539" font-family="Arial" font-size="9.00" fill="#656d76">20×31×31 </text>
+</a>
+</g>
+</g>
+<!-- 1&#45;&gt;2 -->
+<g id="edge2" class="edge">
+<title>1&#45;&gt;2</title>
+<path fill="none" stroke="#8c959f" stroke-width="0.9" d="M94,-576.16C94,-573.11 94,-569.89 94,-566.71"/>
+<polygon fill="#8c959f" stroke="#8c959f" stroke-width="0.9" points="95.93,-566.75 94,-561.25 92.08,-566.75 95.93,-566.75"/>
+</g>
+<!-- 3 -->
+<g id="dnveb5a5174e4&#45;n3" class="node">
+<title>3</title>
+<g id="a_dnveb5a5174e4&#45;n3"><a xlink:title="MaxPool2d (not measured)&#10;20×31×31 → 20×15×15">
+<path fill="#ffffff" stroke="none" d="M16.79,-480C16.79,-480 171.21,-480 171.21,-480 174.54,-480 177.88,-483.33 177.88,-486.67 177.88,-486.67 177.88,-493.33 177.88,-493.33 177.88,-496.67 174.54,-500 171.21,-500 171.21,-500 16.79,-500 16.79,-500 13.46,-500 10.12,-496.67 10.12,-493.33 10.12,-493.33 10.12,-486.67 10.12,-486.67 10.12,-483.33 13.46,-480 16.79,-480"/>
+<path fill="none" stroke="#c9d1d9" d="M16.79,-480C16.79,-480 171.21,-480 171.21,-480 174.54,-480 177.88,-483.33 177.88,-486.67 177.88,-486.67 177.88,-493.33 177.88,-493.33 177.88,-496.67 174.54,-500 171.21,-500 171.21,-500 16.79,-500 16.79,-500 13.46,-500 10.12,-496.67 10.12,-493.33 10.12,-493.33 10.12,-486.67 10.12,-486.67 10.12,-483.33 13.46,-480 16.79,-480"/>
+<text xml:space="preserve" text-anchor="start" x="14.12" y="-486.25" font-family="Arial" font-size="10.00" fill="#1f2328">MaxPool2d </text>
+<text xml:space="preserve" text-anchor="start" x="71.88" y="-487" font-family="Arial" font-size="9.00" fill="#656d76">20×31×31 → 20×15×15  </text>
+</a>
+</g>
+</g>
+<!-- 2&#45;&gt;3 -->
+<g id="edge3" class="edge">
+<title>2&#45;&gt;3</title>
+<path fill="none" stroke="#8c959f" stroke-width="0.9" d="M94,-524.07C94,-521.06 94,-517.87 94,-514.71"/>
+<polygon fill="#8c959f" stroke="#8c959f" stroke-width="0.9" points="95.93,-514.77 94,-509.27 92.08,-514.77 95.93,-514.77"/>
+</g>
+<!-- 4 -->
+<g id="dnveb5a5174e4&#45;n4" class="node">
+<title>4</title>
+<g id="a_dnveb5a5174e4&#45;n4"><a xlink:title="conv2&#10;no dead channel&#10;Conv2d · 20×15×15 → 32×14×14">
+<path fill="#c7e9c0" stroke="none" d="M12,-418C12,-418 176,-418 176,-418 182,-418 188,-424 188,-430 188,-430 188,-444 188,-444 188,-450 182,-456 176,-456 176,-456 12,-456 12,-456 6,-456 0,-450 0,-444 0,-444 0,-430 0,-430 0,-424 6,-418 12,-418"/>
+<path fill="none" stroke="#8fa78a" d="M12,-418C12,-418 176,-418 176,-418 182,-418 188,-424 188,-430 188,-430 188,-444 188,-444 188,-450 182,-456 176,-456 176,-456 12,-456 12,-456 6,-456 0,-450 0,-444 0,-444 0,-430 0,-430 0,-424 6,-418 12,-418"/>
+<text xml:space="preserve" text-anchor="start" x="4" y="-443.5" font-family="Arial" font-weight="bold" font-size="10.00" fill="#1f2328">Conv2d </text>
+<text xml:space="preserve" text-anchor="start" x="49" y="-443" font-family="Arial" font-size="9.00" fill="#1f2328">conv2 </text>
+<text xml:space="preserve" text-anchor="start" x="82" y="-443" font-family="Arial" font-size="9.00" fill="#1f2328">20×15×15 → 32×14×14  </text>
+<text xml:space="preserve" text-anchor="start" x="4" y="-424.25" font-family="Arial" font-size="10.00" fill="#1f2328">no dead channel  </text>
+</a>
+</g>
+</g>
+<!-- 3&#45;&gt;4 -->
+<g id="edge4" class="edge">
+<title>3&#45;&gt;4</title>
+<path fill="none" stroke="#8c959f" stroke-width="0.9" d="M94,-472.02C94,-469 94,-465.81 94,-462.63"/>
+<polygon fill="#8c959f" stroke="#8c959f" stroke-width="0.9" points="95.93,-462.64 94,-457.14 92.08,-462.64 95.93,-462.64"/>
+</g>
+<!-- 5 -->
+<g id="dnveb5a5174e4&#45;n5" class="node">
+<title>5</title>
+<g id="a_dnveb5a5174e4&#45;n5"><a xlink:title="relu (operation)&#10;32×14×14">
+<path fill="#eef1f4" stroke="none" d="M62.17,-374C62.17,-374 125.83,-374 125.83,-374 129.17,-374 132.5,-377.33 132.5,-380.67 132.5,-380.67 132.5,-387.33 132.5,-387.33 132.5,-390.67 129.17,-394 125.83,-394 125.83,-394 62.17,-394 62.17,-394 58.83,-394 55.5,-390.67 55.5,-387.33 55.5,-387.33 55.5,-380.67 55.5,-380.67 55.5,-377.33 58.83,-374 62.17,-374"/>
+<path fill="none" stroke="#cacccf" d="M62.17,-374C62.17,-374 125.83,-374 125.83,-374 129.17,-374 132.5,-377.33 132.5,-380.67 132.5,-380.67 132.5,-387.33 132.5,-387.33 132.5,-390.67 129.17,-394 125.83,-394 125.83,-394 62.17,-394 62.17,-394 58.83,-394 55.5,-390.67 55.5,-387.33 55.5,-387.33 55.5,-380.67 55.5,-380.67 55.5,-377.33 58.83,-374 62.17,-374"/>
+<text xml:space="preserve" text-anchor="start" x="59.5" y="-380.25" font-family="Arial" font-size="10.00" fill="#1f2328">relu </text>
+<text xml:space="preserve" text-anchor="start" x="84.25" y="-381" font-family="Arial" font-size="9.00" fill="#656d76">32×14×14 </text>
+</a>
+</g>
+</g>
+<!-- 4&#45;&gt;5 -->
+<g id="edge5" class="edge">
+<title>4&#45;&gt;5</title>
+<path fill="none" stroke="#8c959f" stroke-width="0.9" d="M94,-418.16C94,-415.11 94,-411.89 94,-408.71"/>
+<polygon fill="#8c959f" stroke="#8c959f" stroke-width="0.9" points="95.93,-408.75 94,-403.25 92.08,-408.75 95.93,-408.75"/>
+</g>
+<!-- 6 -->
+<g id="dnveb5a5174e4&#45;n6" class="node">
+<title>6</title>
+<g id="a_dnveb5a5174e4&#45;n6"><a xlink:title="MaxPool2d (not measured)&#10;32×14×14 → 32×7×7">
+<path fill="#ffffff" stroke="none" d="M22.04,-322C22.04,-322 165.96,-322 165.96,-322 169.29,-322 172.62,-325.33 172.62,-328.67 172.62,-328.67 172.62,-335.33 172.62,-335.33 172.62,-338.67 169.29,-342 165.96,-342 165.96,-342 22.04,-342 22.04,-342 18.71,-342 15.38,-338.67 15.38,-335.33 15.38,-335.33 15.38,-328.67 15.38,-328.67 15.38,-325.33 18.71,-322 22.04,-322"/>
+<path fill="none" stroke="#c9d1d9" d="M22.04,-322C22.04,-322 165.96,-322 165.96,-322 169.29,-322 172.62,-325.33 172.62,-328.67 172.62,-328.67 172.62,-335.33 172.62,-335.33 172.62,-338.67 169.29,-342 165.96,-342 165.96,-342 22.04,-342 22.04,-342 18.71,-342 15.38,-338.67 15.38,-335.33 15.38,-335.33 15.38,-328.67 15.38,-328.67 15.38,-325.33 18.71,-322 22.04,-322"/>
+<text xml:space="preserve" text-anchor="start" x="19.38" y="-328.25" font-family="Arial" font-size="10.00" fill="#1f2328">MaxPool2d </text>
+<text xml:space="preserve" text-anchor="start" x="77.12" y="-329" font-family="Arial" font-size="9.00" fill="#656d76">32×14×14 → 32×7×7  </text>
+</a>
+</g>
+</g>
+<!-- 5&#45;&gt;6 -->
+<g id="edge6" class="edge">
+<title>5&#45;&gt;6</title>
+<path fill="none" stroke="#8c959f" stroke-width="0.9" d="M94,-366.07C94,-363.06 94,-359.87 94,-356.71"/>
+<polygon fill="#8c959f" stroke="#8c959f" stroke-width="0.9" points="95.93,-356.77 94,-351.27 92.08,-356.77 95.93,-356.77"/>
+</g>
+<!-- 7 -->
+<g id="dnveb5a5174e4&#45;n7" class="node">
+<title>7</title>
+<g id="a_dnveb5a5174e4&#45;n7"><a xlink:title="AdaptiveAvgPool2d (not measured)&#10;32×7×7 → 32×4×4">
+<path fill="#ffffff" stroke="none" d="M7.42,-270C7.42,-270 180.58,-270 180.58,-270 183.92,-270 187.25,-273.33 187.25,-276.67 187.25,-276.67 187.25,-283.33 187.25,-283.33 187.25,-286.67 183.92,-290 180.58,-290 180.58,-290 7.42,-290 7.42,-290 4.08,-290 0.75,-286.67 0.75,-283.33 0.75,-283.33 0.75,-276.67 0.75,-276.67 0.75,-273.33 4.08,-270 7.42,-270"/>
+<path fill="none" stroke="#c9d1d9" d="M7.42,-270C7.42,-270 180.58,-270 180.58,-270 183.92,-270 187.25,-273.33 187.25,-276.67 187.25,-276.67 187.25,-283.33 187.25,-283.33 187.25,-286.67 183.92,-290 180.58,-290 180.58,-290 7.42,-290 7.42,-290 4.08,-290 0.75,-286.67 0.75,-283.33 0.75,-283.33 0.75,-276.67 0.75,-276.67 0.75,-273.33 4.08,-270 7.42,-270"/>
+<text xml:space="preserve" text-anchor="start" x="4.75" y="-276.25" font-family="Arial" font-size="10.00" fill="#1f2328">AdaptiveAvgPool2d  </text>
+<text xml:space="preserve" text-anchor="start" x="102.25" y="-277" font-family="Arial" font-size="9.00" fill="#656d76">32×7×7 → 32×4×4  </text>
+</a>
+</g>
+</g>
+<!-- 6&#45;&gt;7 -->
+<g id="edge7" class="edge">
+<title>6&#45;&gt;7</title>
+<path fill="none" stroke="#8c959f" stroke-width="0.9" d="M94,-314.07C94,-311.06 94,-307.87 94,-304.71"/>
+<polygon fill="#8c959f" stroke="#8c959f" stroke-width="0.9" points="95.93,-304.77 94,-299.27 92.08,-304.77 95.93,-304.77"/>
+</g>
+<!-- 8 -->
+<g id="dnveb5a5174e4&#45;n8" class="node">
+<title>8</title>
+<g id="a_dnveb5a5174e4&#45;n8"><a xlink:title="view (operation)&#10;512">
+<path fill="#eef1f4" stroke="none" d="M73.04,-218C73.04,-218 114.96,-218 114.96,-218 118.29,-218 121.62,-221.33 121.62,-224.67 121.62,-224.67 121.62,-231.33 121.62,-231.33 121.62,-234.67 118.29,-238 114.96,-238 114.96,-238 73.04,-238 73.04,-238 69.71,-238 66.38,-234.67 66.38,-231.33 66.38,-231.33 66.38,-224.67 66.38,-224.67 66.38,-221.33 69.71,-218 73.04,-218"/>
+<path fill="none" stroke="#cacccf" d="M73.04,-218C73.04,-218 114.96,-218 114.96,-218 118.29,-218 121.62,-221.33 121.62,-224.67 121.62,-224.67 121.62,-231.33 121.62,-231.33 121.62,-234.67 118.29,-238 114.96,-238 114.96,-238 73.04,-238 73.04,-238 69.71,-238 66.38,-234.67 66.38,-231.33 66.38,-231.33 66.38,-224.67 66.38,-224.67 66.38,-221.33 69.71,-218 73.04,-218"/>
+<text xml:space="preserve" text-anchor="start" x="70.38" y="-224.25" font-family="Arial" font-size="10.00" fill="#1f2328">view </text>
+<text xml:space="preserve" text-anchor="start" x="99.62" y="-225" font-family="Arial" font-size="9.00" fill="#656d76">512 </text>
+</a>
+</g>
+</g>
+<!-- 7&#45;&gt;8 -->
+<g id="edge8" class="edge">
+<title>7&#45;&gt;8</title>
+<path fill="none" stroke="#8c959f" stroke-width="0.9" d="M94,-262.07C94,-259.06 94,-255.87 94,-252.71"/>
+<polygon fill="#8c959f" stroke="#8c959f" stroke-width="0.9" points="95.93,-252.77 94,-247.27 92.08,-252.77 95.93,-252.77"/>
+</g>
+<!-- 9 -->
+<g id="dnveb5a5174e4&#45;n9" class="node">
+<title>9</title>
+<g id="a_dnveb5a5174e4&#45;n9"><a xlink:title="fc1&#10;20.3% dead channels (13/64)&#10;Linear · 512 → 64">
+<path fill="#fc9272" stroke="none" d="M35.62,-156C35.62,-156 152.38,-156 152.38,-156 158.38,-156 164.38,-162 164.38,-168 164.38,-168 164.38,-182 164.38,-182 164.38,-188 158.38,-194 152.38,-194 152.38,-194 35.62,-194 35.62,-194 29.62,-194 23.62,-188 23.62,-182 23.62,-182 23.62,-168 23.62,-168 23.62,-162 29.62,-156 35.62,-156"/>
+<path fill="none" stroke="#b56952" d="M35.62,-156C35.62,-156 152.38,-156 152.38,-156 158.38,-156 164.38,-162 164.38,-168 164.38,-168 164.38,-182 164.38,-182 164.38,-188 158.38,-194 152.38,-194 152.38,-194 35.62,-194 35.62,-194 29.62,-194 23.62,-188 23.62,-182 23.62,-182 23.62,-168 23.62,-168 23.62,-162 29.62,-156 35.62,-156"/>
+<text xml:space="preserve" text-anchor="start" x="27.62" y="-181.5" font-family="Arial" font-weight="bold" font-size="10.00" fill="#1f2328">Linear </text>
+<text xml:space="preserve" text-anchor="start" x="76.62" y="-181" font-family="Arial" font-size="9.00" fill="#1f2328">fc1 </text>
+<text xml:space="preserve" text-anchor="start" x="118.38" y="-181" font-family="Arial" font-size="9.00" fill="#1f2328">512 → 64 </text>
+<text xml:space="preserve" text-anchor="start" x="27.62" y="-162.25" font-family="Arial" font-size="10.00" fill="#1f2328">20.3% dead channels (13/64)  </text>
+</a>
+</g>
+</g>
+<!-- 8&#45;&gt;9 -->
+<g id="edge9" class="edge">
+<title>8&#45;&gt;9</title>
+<path fill="none" stroke="#8c959f" stroke-width="0.9" d="M94,-210.02C94,-207 94,-203.81 94,-200.63"/>
+<polygon fill="#8c959f" stroke="#8c959f" stroke-width="0.9" points="95.93,-200.64 94,-195.14 92.08,-200.64 95.93,-200.64"/>
+</g>
+<!-- 10 -->
+<g id="dnveb5a5174e4&#45;n10" class="node">
+<title>10</title>
+<g id="a_dnveb5a5174e4&#45;n10"><a xlink:title="relu (operation)&#10;64">
+<path fill="#eef1f4" stroke="none" d="M77.92,-112C77.92,-112 110.08,-112 110.08,-112 113.42,-112 116.75,-115.33 116.75,-118.67 116.75,-118.67 116.75,-125.33 116.75,-125.33 116.75,-128.67 113.42,-132 110.08,-132 110.08,-132 77.92,-132 77.92,-132 74.58,-132 71.25,-128.67 71.25,-125.33 71.25,-125.33 71.25,-118.67 71.25,-118.67 71.25,-115.33 74.58,-112 77.92,-112"/>
+<path fill="none" stroke="#cacccf" d="M77.92,-112C77.92,-112 110.08,-112 110.08,-112 113.42,-112 116.75,-115.33 116.75,-118.67 116.75,-118.67 116.75,-125.33 116.75,-125.33 116.75,-128.67 113.42,-132 110.08,-132 110.08,-132 77.92,-132 77.92,-132 74.58,-132 71.25,-128.67 71.25,-125.33 71.25,-125.33 71.25,-118.67 71.25,-118.67 71.25,-115.33 74.58,-112 77.92,-112"/>
+<text xml:space="preserve" text-anchor="start" x="75.25" y="-118.25" font-family="Arial" font-size="10.00" fill="#1f2328">relu </text>
+<text xml:space="preserve" text-anchor="start" x="100" y="-119" font-family="Arial" font-size="9.00" fill="#656d76">64 </text>
+</a>
+</g>
+</g>
+<!-- 9&#45;&gt;10 -->
+<g id="edge10" class="edge">
+<title>9&#45;&gt;10</title>
+<path fill="none" stroke="#8c959f" stroke-width="0.9" d="M94,-156.16C94,-153.11 94,-149.89 94,-146.71"/>
+<polygon fill="#8c959f" stroke="#8c959f" stroke-width="0.9" points="95.93,-146.75 94,-141.25 92.08,-146.75 95.93,-146.75"/>
+</g>
+<!-- 11 -->
+<g id="dnveb5a5174e4&#45;n11" class="node">
+<title>11</title>
+<g id="a_dnveb5a5174e4&#45;n11"><a xlink:title="Linear (not measured)&#10;64 → 2">
+<path fill="#ffffff" stroke="none" d="M63.29,-60C63.29,-60 124.71,-60 124.71,-60 128.04,-60 131.38,-63.33 131.38,-66.67 131.38,-66.67 131.38,-73.33 131.38,-73.33 131.38,-76.67 128.04,-80 124.71,-80 124.71,-80 63.29,-80 63.29,-80 59.96,-80 56.62,-76.67 56.62,-73.33 56.62,-73.33 56.62,-66.67 56.62,-66.67 56.62,-63.33 59.96,-60 63.29,-60"/>
+<path fill="none" stroke="#c9d1d9" d="M63.29,-60C63.29,-60 124.71,-60 124.71,-60 128.04,-60 131.38,-63.33 131.38,-66.67 131.38,-66.67 131.38,-73.33 131.38,-73.33 131.38,-76.67 128.04,-80 124.71,-80 124.71,-80 63.29,-80 63.29,-80 59.96,-80 56.62,-76.67 56.62,-73.33 56.62,-73.33 56.62,-66.67 56.62,-66.67 56.62,-63.33 59.96,-60 63.29,-60"/>
+<text xml:space="preserve" text-anchor="start" x="60.62" y="-66.25" font-family="Arial" font-size="10.00" fill="#1f2328">Linear </text>
+<text xml:space="preserve" text-anchor="start" x="95.88" y="-67" font-family="Arial" font-size="9.00" fill="#656d76">64 → 2 </text>
+</a>
+</g>
+</g>
+<!-- 10&#45;&gt;11 -->
+<g id="edge11" class="edge">
+<title>10&#45;&gt;11</title>
+<path fill="none" stroke="#8c959f" stroke-width="0.9" d="M94,-104.07C94,-101.06 94,-97.87 94,-94.71"/>
+<polygon fill="#8c959f" stroke="#8c959f" stroke-width="0.9" points="95.93,-94.77 94,-89.27 92.08,-94.77 95.93,-94.77"/>
+</g>
+<!-- 12 -->
+<g id="dnveb5a5174e4&#45;n12" class="node">
+<title>12</title>
+<g id="a_dnveb5a5174e4&#45;n12"><a xlink:title="output tensor · 2">
+<path fill="#3d4450" stroke="none" d="M72.08,-7C72.08,-7 115.92,-7 115.92,-7 119.58,-7 123.25,-10.67 123.25,-14.33 123.25,-14.33 123.25,-21.67 123.25,-21.67 123.25,-25.33 119.58,-29 115.92,-29 115.92,-29 72.08,-29 72.08,-29 68.42,-29 64.75,-25.33 64.75,-21.67 64.75,-21.67 64.75,-14.33 64.75,-14.33 64.75,-10.67 68.42,-7 72.08,-7"/>
+<path fill="none" stroke="#3d4450" d="M72.08,-7C72.08,-7 115.92,-7 115.92,-7 119.58,-7 123.25,-10.67 123.25,-14.33 123.25,-14.33 123.25,-21.67 123.25,-21.67 123.25,-25.33 119.58,-29 115.92,-29 115.92,-29 72.08,-29 72.08,-29 68.42,-29 64.75,-25.33 64.75,-21.67 64.75,-21.67 64.75,-14.33 64.75,-14.33 64.75,-10.67 68.42,-7 72.08,-7"/>
+<text xml:space="preserve" text-anchor="start" x="69.75" y="-15.5" font-family="Arial" font-weight="bold" font-size="10.00" fill="#ffffff">output </text>
+<text xml:space="preserve" text-anchor="start" x="110.75" y="-15" font-family="Arial" font-size="9.00" fill="#ffffff">2 </text>
+</a>
+</g>
+</g>
+<!-- 11&#45;&gt;12 -->
+<g id="edge12" class="edge">
+<title>11&#45;&gt;12</title>
+<path fill="none" stroke="#8c959f" stroke-width="0.9" d="M94,-52.07C94,-49.06 94,-45.87 94,-42.71"/>
+<polygon fill="#8c959f" stroke="#8c959f" stroke-width="0.9" points="95.93,-42.77 94,-37.27 92.08,-42.77 95.93,-42.77"/>
+</g>
+</g>
+</svg>
+</div></div>
+<div class="dnv-tip"></div>
+<script>
+(function () {
+  var root = document.getElementById("dnveb5a5174e4");
+  if (!root || root.getAttribute("data-ready")) return;
+  var view = root.querySelector(".dnv-view");
+  var svg = view.querySelector("svg");
+  if (!svg || !svg.viewBox || !svg.viewBox.baseVal) return;
+  root.setAttribute("data-ready", "1");
+  var data = {"layers": [{"label": "conv1", "node": "dnveb5a5174e4-n1"}, {"label": "conv2", "node": "dnveb5a5174e4-n4"}, {"label": "fc1", "node": "dnveb5a5174e4-n9"}], "clusters": []};
+  var tip = root.querySelector(".dnv-tip");
+  var info = root.querySelector(".dnv-info");
+  var zoomText = root.querySelector(".dnv-zoom");
+  var find = root.querySelector(".dnv-find");
+  var hint = info.textContent;
+  var PAD = 16;
+  var W = svg.viewBox.baseVal.width * 4 / 3;
+  var H = svg.viewBox.baseVal.height * 4 / 3;
+  var scale = 1;
+  svg.removeAttribute("width");
+  svg.removeAttribute("height");
+
+  var XL = "http://www.w3.org/1999/xlink";
+  var tips = new Map();
+  svg.querySelectorAll("title").forEach(function (t) { t.remove(); });
+  svg.querySelectorAll("g.node, g.cluster").forEach(function (g) {
+    var a = g.querySelector("a");
+    var t = a && (a.getAttributeNS(XL, "title") || a.getAttribute("title"));
+    if (t) { tips.set(g, t); a.removeAttributeNS(XL, "title"); a.removeAttribute("title"); }
+  });
+
+  var layerByNode = {}, layerByLabel = {}, barByLabel = {};
+  data.layers.forEach(function (l) { layerByNode[l.node] = l; layerByLabel[l.label] = l; });
+  var bars = root.querySelectorAll(".dnv-bar");
+  bars.forEach(function (b) { barByLabel[b.getAttribute("data-l")] = b; });
+  function byId(id) { return id ? svg.querySelector('[id="' + id + '"]') : null; }
+  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+  function apply(s) {
+    scale = clamp(s, 0.03, 4);
+    svg.style.width = W * scale + "px";
+    svg.style.height = H * scale + "px";
+    zoomText.textContent = Math.round(scale * 100) + "%";
+  }
+  function fitScale(widthOnly) {
+    var sw = (view.clientWidth - 2 * PAD) / W, sh = (view.clientHeight - 2 * PAD) / H;
+    return widthOnly ? sw : Math.min(sw, sh);
+  }
+  function zoomAt(s, cx, cy) {
+    var r = svg.getBoundingClientRect();
+    var px = (cx - r.left) / r.width, py = (cy - r.top) / r.height;
+    apply(s);
+    var r2 = svg.getBoundingClientRect();
+    view.scrollLeft += r2.left + px * r2.width - cx;
+    view.scrollTop += r2.top + py * r2.height - cy;
+  }
+  function zoomCenter(s) {
+    var v = view.getBoundingClientRect();
+    zoomAt(s, v.left + view.clientWidth / 2, v.top + view.clientHeight / 2);
+  }
+
+  function showTip(text, e) {
+    if (!text) return hideTip();
+    tip.textContent = text;
+    tip.style.display = "block";
+    var rr = root.getBoundingClientRect();
+    var x = e.clientX - rr.left + 14, y = e.clientY - rr.top + 16;
+    if (x + tip.offsetWidth > root.clientWidth) x = Math.max(0, e.clientX - rr.left - tip.offsetWidth - 10);
+    tip.style.left = x + "px";
+    tip.style.top = y + "px";
+  }
+  function hideTip() { tip.style.display = "none"; }
+
+  var selected = null;
+  function select(g) {
+    if (selected) selected.classList.remove("dnv-sel");
+    bars.forEach(function (b) { b.classList.remove("on"); });
+    selected = g;
+    if (!g) { info.textContent = hint; return; }
+    g.classList.add("dnv-sel");
+    var layer = layerByNode[g.id];
+    if (layer && barByLabel[layer.label]) barByLabel[layer.label].classList.add("on");
+    info.textContent = (tips.get(g) || "").replace(/\n/g, " · ");
+  }
+  function focus(g) {
+    if (!g) return;
+    var r = g.getBoundingClientRect(), sr = svg.getBoundingClientRect();
+    var bx = (r.left - sr.left) / scale, by = (r.top - sr.top) / scale;
+    var bw = Math.max(r.width / scale, 1), bh = Math.max(r.height / scale, 1);
+    var fit = Math.min((view.clientWidth - 2 * PAD) / bw, (view.clientHeight - 2 * PAD) / bh);
+    apply(g.classList.contains("cluster") ? Math.min(fit, 1.25) : Math.min(Math.max(scale, 1), fit));
+    var sr2 = svg.getBoundingClientRect(), vr = view.getBoundingClientRect();
+    view.scrollBy({
+      left: sr2.left + (bx + bw / 2) * scale - (vr.left + view.clientWidth / 2),
+      top: sr2.top + (by + bh / 2) * scale - (vr.top + view.clientHeight / 2),
+      behavior: "smooth"
+    });
+    select(g);
+    g.classList.remove("dnv-flash");
+    g.getBoundingClientRect();
+    g.classList.add("dnv-flash");
+  }
+
+  bars.forEach(function (b) {
+    b.addEventListener("mousemove", function (e) { showTip(b.getAttribute("data-t"), e); });
+    b.addEventListener("mouseleave", hideTip);
+    b.addEventListener("click", function () {
+      var l = layerByLabel[b.getAttribute("data-l")];
+      if (l) focus(byId(l.node));
+    });
+  });
+
+  var names = data.layers.map(function (l) { return { key: l.label.toLowerCase(), id: l.node }; })
+    .concat(data.clusters.map(function (c) { return { key: c.name.toLowerCase(), id: c.id }; }));
+  function lookup(q) {
+    q = q.trim().toLowerCase();
+    if (!q) return null;
+    var tests = [function (k) { return k === q; }, function (k) { return k.indexOf(q) === 0; },
+                 function (k) { return k.indexOf(q) >= 0; }];
+    for (var i = 0; i < tests.length; i++) {
+      for (var j = 0; j < names.length; j++) if (tests[i](names[j].key)) return names[j];
+    }
+    return null;
+  }
+  function go() {
+    var hit = lookup(find.value);
+    find.classList.toggle("miss", !hit && find.value.trim() !== "");
+    if (hit) focus(byId(hit.id));
+  }
+  find.addEventListener("keydown", function (e) { e.stopPropagation(); if (e.key === "Enter") go(); });
+  find.addEventListener("change", go);
+
+  svg.addEventListener("mousemove", function (e) {
+    if (drag && drag.moved) return hideTip();
+    var g = e.target.closest("g.node, g.cluster");
+    showTip(g && tips.get(g), e);
+  });
+  svg.addEventListener("mouseleave", hideTip);
+
+  var drag = null;
+  view.addEventListener("pointerdown", function (e) {
+    var vr = view.getBoundingClientRect();
+    if (e.button !== 0 || e.clientX - vr.left > view.clientLeft + view.clientWidth ||
+        e.clientY - vr.top > view.clientTop + view.clientHeight) return;
+    drag = { x: e.clientX, y: e.clientY, l: view.scrollLeft, t: view.scrollTop, id: e.pointerId, moved: false };
+  });
+  view.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (!drag.moved && Math.abs(dx) + Math.abs(dy) > 4) {
+      drag.moved = true;
+      try { view.setPointerCapture(drag.id); } catch (err) {}
+      view.classList.add("dnv-grab");
+      hideTip();
+    }
+    if (drag.moved) { view.scrollLeft = drag.l - dx; view.scrollTop = drag.t - dy; }
+  });
+  function endDrag(e) {
+    if (!drag) return;
+    var d = drag;
+    drag = null;
+    view.classList.remove("dnv-grab");
+    if (d.moved || e.type !== "pointerup") return;
+    var g = e.target.closest && e.target.closest("g.node");
+    var jump = g && /-j\d+-(in|out)$/.exec(g.id);
+    if (jump) {
+      var other = byId(g.id.replace(/(in|out)$/, jump[1] === "in" ? "out" : "in"));
+      if (other) return focus(other);
+    }
+    select(g || null);
+  }
+  view.addEventListener("pointerup", endDrag);
+  view.addEventListener("pointercancel", endDrag);
+
+  view.addEventListener("wheel", function (e) {
+    if (!e.ctrlKey && !e.metaKey) return;
+    e.preventDefault();
+    var dy = e.deltaY * (e.deltaMode === 1 ? 16 : 1);
+    zoomAt(scale * Math.exp(-clamp(dy, -60, 60) * 0.004), e.clientX, e.clientY);
+  }, { passive: false });
+  view.addEventListener("dblclick", function (e) {
+    e.preventDefault();
+    zoomAt(scale * (e.shiftKey ? 1 / 1.6 : 1.6), e.clientX, e.clientY);
+  });
+  root.querySelectorAll("[data-act]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var act = b.getAttribute("data-act");
+      if (act === "in") zoomCenter(scale * 1.25);
+      else if (act === "out") zoomCenter(scale / 1.25);
+      else if (act === "one") zoomCenter(1);
+      else { apply(fitScale(act === "width")); view.scrollTo(0, 0); }
+    });
+  });
+
+  function init() {
+    if (!view.clientWidth) return false;
+    var fit = fitScale(false);
+    apply(Math.min(fit >= 0.8 ? fit : fitScale(true), 1));
+    var needed = H * scale + 2 * PAD + 2;
+    if (needed < view.clientHeight) view.style.height = needed + "px";
+    view.scrollTo(0, 0);
+    return true;
+  }
+  if (!init() && window.ResizeObserver) {
+    var ro = new ResizeObserver(function () { if (init()) ro.disconnect(); });
+    ro.observe(view);
+  }
+})();
+</script>
+</div></body></html>
