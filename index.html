@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mapping Dead Neurons — Diagnostic Tool for Breast-Cancer Screening Networks</title>
+<title>Mapping Dead Neurons: Diagnostic Tool for Breast-Cancer Screening Networks</title>
 <meta name="description" content="A visual and explanatory analysis of dead neurons in neural networks applied to breast cancer screening.">
 <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
 
@@ -109,7 +109,7 @@
     letter-spacing: -0.01em;
   }
   .lede {
-    font-size: 1.25rem;
+    font-size: 1.1rem;
     color: var(--text-secondary);
     line-height: 1.6;
     margin-bottom: 2.5rem;
@@ -341,14 +341,16 @@
   /* Responsive Mobile */
   @media (max-width: 768px) {
     .layout { grid-template-columns: 1fr; gap: 2rem; }
-    .toc { display: none; }
+    .toc { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
+    .toc ol { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
+    .toc li { margin-bottom: 0; }
     .topnav-links { display: none; }
     .figure-wide { --gutter: 1.5rem; --overhang: 0px; --article-left: 1.5rem; }
     .repo-btn { margin-left: 0; }
   }
 
   /* --- NEURON VISUALIZATION — STEP 3 --- */
-  .nv-wrap{
+  .nv-wrap, .nv-static{
     --bg:#ffffff;
     --bg-alt:#faf9f6;
     --surface:#ffffff;
@@ -599,18 +601,18 @@
 
 <header class="hero" id="top">
   <h1>Mapping Dead Neurons After ReLU</h1>
-  <p class="lede">Convolutional neural networks (CNN) [EMILIEN : use CNN afterwards] have become widely used for image analysis, including medical imaging applications. However, despite their strong predictive performance, understanding which parts of these vast architectures actually serve to predict remains a challenging task.</p>
+  <p class="lede">Convolutional neural networks (CNN) have become widely used for image analysis, including medical imaging applications. However, despite their strong predictive performance, visualizing precisely which parts of these vast architectures actually serve to predict remains a challenging task.</p>
 </header>
 
 <div class="layout">
   <nav class="toc">
     <ol>
-      <li><a href="#introduction">01 · Why examine dead ReLUs?</a></li>
-      <li><a href="#method">02 · A generalist mapping tool</a></li>
-      <li><a href="#visualization">03 · Visualization use cases</a></li>
-      <li><a href="#pruning">04 · Pruning use cases</a></li>
-      <li><a href="#conclusion">05 · Concluding remarks</a></li>
-      <li><a href="#references">06 · References</a></li>
+      <li><a href="#introduction">01. Why examine dead ReLUs?</a></li>
+      <li><a href="#method">02. A generalist mapping tool</a></li>
+      <li><a href="#visualization">03. Visualization use cases</a></li>
+      <li><a href="#pruning">04. Pruning use cases</a></li>
+      <li><a href="#conclusion">05. Concluding remarks</a></li>
+      <li><a href="#references">06. References</a></li>
     </ol>
   </nav>
   
@@ -619,31 +621,44 @@
   <section class="section" id="introduction">
 
 
-  <h2>01 — Why examine dead ReLUs?</h2>
+  <h2>01. Why examine dead ReLUs?</h2>
   <span class="eyebrow">Context</span>
     <p>
-  Convolutional neural networks are heavily over-parameterized: the number of trainable weights routinely exceeds the number of training samples, which gives them a strong tendency to memorize rather than generalize on supervised tasks such as classification. In deep learning the usual remedy is more data to limit memorization: for the empirical risk minimizer (ERM) to generalize — [EMILIEN: don't use "—" please. Neither use ";"] that is, for its true risk under the underlying distribution $\mathbb{P}$ to stay close to the empirical risk it was trained to minimize, roughly one draws a training set from $\mathbb{P}$ large enough for the two to coincide. In medical imaging that remedy is very often out of reach: ground-truth labels require expert annotation and, for endpoints such as biopsy-confirmed malignancy, are both expensive and technically difficult to obtain. To be concrete, a medical dataset collected at the hospital typically involves 40 patients/samples [EMILIEN : a solid reference on the small sample sizes in medical ML?]</p>
+  CNNs are heavily over-parameterized: the number of trainable weights routinely exceeds the number of training samples, which gives them a strong tendency to memorize. For imaging inverse problems, Nguyen et al. (2026) show that the best estimator with the locality and translation equivariance of a CNN builds its output as a patchwork of patches of the training images, and that trained CNNs closely match this estimator. In deep learning (DL), the usual remedy is more data: for the empirical risk minimizer (ERM) to generalize, that is, for its true risk under the underlying distribution \(\mathbb{P}\) to stay close to the empirical risk it was trained to minimize, one roughly needs a training set drawn from \(\mathbb{P}\) large enough for the two to coincide. In medical imaging, that remedy is very often out of reach: ground-truth labels require expert annotation and, for endpoints such as biopsy-confirmed malignancy, are both expensive and technically difficult to obtain. To be concrete, Varoquaux (2018) reports that, across 642 neuroimaging studies that train a predictive model, the median number of samples is 89.</p>
 
-    <p>When the sample size cannot be increased, the alternative is to limit the memorization capacity of the network by making the architecture more parsimonious, ie reduce the number of parameters to what the task actually requires, without harming the performances. Studying the parsimony of models is a well-studied field in classic statistics, with old and natural parsimony measurements such as the Bayesian Information Criterion (BIC) (Schwarz, 1978) or the Akaike Information Criterion (AIC) (Akaike, 1974). Increasing the parsimony of a CNN means decreasing parameter size while keeping the same performances. In this work we show that randomly dropping channels in the network can drastically decrease performances post training. Therefore, identifying the parts of a CNN that play no role in the task, in the sense, for instance, that their ReLU output never leaves zero, is one concrete route: those branches [EMILIEN: homogeneize: use "channels" instead] carry weights that are trained but never used, and could in principle be removed. Such units are the signature of the dying ReLU problem. [EMILIEN: move this last sentence to Related Work] Several recent studies analyze the phenomenon and propose ways to mitigate it or to bring the affected units back to life. Others remove units that are always or mostly inactive, to obtain smaller networks (Hu et al., 2016; Dufort-Labbé et al., 2025).</p>
-    
-    [EMILIEN: here insert an illustration of the dying ReLu problem: it could be the step 3 visualization of the "Illustrative neural network" figure.]
+    <p>When the sample size cannot be increased, the alternative is to limit the memorization capacity of the network by making it more parsimonious, that is, by reducing its number of parameters to what the task actually requires, without harming its performance. Parsimony is a long-standing topic in classical statistics, with criteria such as the Akaike Information Criterion (AIC) (Akaike, 1974) and the Bayesian Information Criterion (BIC) (Schwarz, 1978). A CNN is a parametric function, so making it more parsimonious means reducing its number of parameters while keeping the same performance. Which parameters are removed matters: in this work, we show that removing channels at random can drastically lower the performance of the retrained network. Identifying the parts of a CNN that play no role in the task, for instance the channels whose ReLU output never leaves zero, is therefore one concrete route to a more parsimonious model: these channels carry weights that are trained but never used (Figure 1), and could in principle be removed without loss of performance.</p>
 
-  <span class="eyebrow" id="related-work">Related work [EMILIEN: check cautiously the claims made when using all references in the blog]</span>
+    <figure class="nv-static">
+      <div class="nv-canvas">
+        <svg id="nv-svg-intro" viewBox="0 0 900 300" role="img" aria-label="Illustrative network in which some neurons are dead"></svg>
+        <div class="nv-legend">
+          <div class="nv-legend-item"><span class="nv-dot" style="background:var(--active)"></span>Active neuron</div>
+          <div class="nv-legend-item"><span class="nv-dot" style="background:var(--dead)"></span>Dead neuron</div>
+        </div>
+      </div>
+      <figcaption>
+        Figure 1. The dying ReLU problem on an illustrative network. The dead neurons (red) output zero for every input of the dataset: the directly incoming and outgoing weights take no part in the prediction.
+      </figcaption>
+    </figure>
+
+  <span class="eyebrow" id="related-work">Related work</span>
     <p>
-      Work on the dying ReLU falls into three broad families, following the taxonomy proposed by Lu et al. (2020). The first modifies the architecture, and in particular the activation function: leaky ReLU (Maas et al., 2013), ELU (Clevert et al., 2016), SELU (Klambauer et al., 2017) and searched activations (Ramachandran et al., 2017) all preserve some gradient signal on the negative side, although their relative benefit varies across tasks and datasets, and each adds at least one hyper-parameter to tune. The second inserts extra operations into the training loop — batch normalization (Ioffe and Szegedy, 2015), dropout (Srivastava et al., 2014), at the cost of additional computation per iteration. The third leaves both the architecture and the training procedure untouched and changes only how weights and biases are initialized (Glorot and Bengio, 2010; Saxe et al., 2014; He et al., 2015; Mishkin and Matas, 2016).</p>
+      Channels whose ReLU output never leaves zero are the signature of the dying ReLU problem. Work on the dying ReLU falls into three broad families, following the taxonomy proposed by Lu et al. (2020). The first modifies the architecture, and in particular the activation function. Leaky ReLU (Maas et al., 2013), ELU (Clevert et al., 2016), SELU (Klambauer et al., 2017) and Swish, an activation function found by automated search (Ramachandran et al., 2017), all preserve some gradient on the negative side, although their benefit varies across tasks and datasets, and they typically require a parameter to be tuned (Lu et al., 2020). The second inserts extra operations into the training loop, such as batch normalization (Ioffe and Szegedy, 2015) or dropout (Srivastava et al., 2014), at the cost of additional computation per iteration. The third leaves both the architecture and the training procedure untouched and changes only how weights and biases are initialized, as in Glorot and Bengio (2010), Saxe et al. (2014), He et al. (2015) and Mishkin and Matas (2016).</p>
 
-    <p>Lu et al. (2020) give the first theoretical treatment of the problem in this third setting. They prove that under the symmetric, zero-centered distributions used by essentially all standard schemes, the probability that a ReLU network is born dead — already a constant function at initialization, and therefore beyond rescue by any gradient-based optimizer — converges to one as depth grows, while at fixed depth it vanishes as width grows. Their proposed randomized asymmetric initialization (RAI) draws a single, randomly chosen entry of each weight-and-bias row from a positive, asymmetric distribution and the remaining entries from a centered Gaussian[EMILIEN: simplify: it's too complex for a Related Work sentence. Say concisely and simply what their initialization strategy uses and the results they get], with the parameters fixed by a second-moment analysis so as not to trade the dying ReLU for exploding activations; the resulting born-dead probability is substantially lower than under He initialization. More recent work intervenes during training rather than before it: Cai et al. (2021) route the negative phase through a parallel trainable branch instead of discarding it, reconstructing units that a plain ReLU would have killed, while Horuz et al. (2025) apply surrogate gradients to inactive ReLU units (SUGAR) so that they keep receiving updates — a plug-in regularizer that leaves the architecture unchanged.</p>
+    <p>These methods correct the dying ReLU in different ways. Lu et al. (2020) prove that, with the symmetric initializations in common use, the probability that a ReLU network is born dead, that is, already a constant function at initialization, tends to one as depth grows. Since the inputs of a hidden layer are outputs of ReLUs, hence non-negative, a neuron whose weights and bias are all negative is dead. Their randomized asymmetric initialization (RAI) rules this case out: in each neuron, one randomly chosen weight or the bias is drawn from a positive distribution instead of a centered one. This lowers an upper bound on the probability that the network is born dead, compared with symmetric initializations such as that of He et al. (2015). Other methods act during training. Cai et al. (2021) pass the negative part of the input of the ReLU through a parallel trainable branch, so that the negative inputs, which a dead unit discards, still reach the next layer. Horuz et al. (2025) keep the ReLU in the forward pass, but replace its zero gradient on the negative side by a non-zero surrogate (SUGAR), so that dead units keep receiving updates.</p>
 
-    <p>What all of these approaches presuppose is that one already knows where in the network the problem is. The closest [EMILIEN : we haven't presented our contributions yet, so closest to what???, just say what apoz does] existing measure is the average percentage of zeros (APoZ) of Hu et al. (2016), which ranks neurons by how often their post-ReLU output is zero over a validation set in order to prune the weakest ones; a dead unit in our [EMILIEN: there is no "our sense" at this stage. an additionally that's not true because we consider the cases where "dead" means more than x% zero-valued over the empirical set.] sense is its limiting case, an APoZ of 100%. Dufort-Labbé et al. (2025) remove the neurons that die during training, and encourage their death with noise injection and regularization. Random pruning is a strong baseline too: after fine-tuning, channels pruned at random give a performance on par with more elaborate criteria (Mittal et al., 2018), and so does a random number of pruned channels per layer (Li et al., 2022). What is missing is not the statistic but the mapping tool that goes along with it: to the best of our knowledge, no simple tool exists for visualizing which parts of an architecture never activate across a full pass over an empirical dataset, for seeing where the dying ReLU actually occurs in a specific network, how much of it is affected by the phenomenon, and what would be the effect of pruning the concerned channels on the network's parsimony for the task at hand: The AIC weighs the number of parameters of a model against its fit to the data: \(\mathrm{AIC} = 2k - 2\ln\hat{L}\), where \(k\) is the number of parameters and \(\hat{L}\) the maximized likelihood. In the same spirit, we compare networks on two axes, the number of parameters and the performance on the task: a network is more parsimonious than another if it performs as well with fewer parameters. This map is our main contribution, and we use it to prune two networks.
+    <p>What all of these approaches presuppose is that one already knows where in the network the problem is. Pruning methods, which remove parts of a trained network to make it smaller, score its channels to decide which to remove. The average percentage of zeros (APoZ) of Hu et al. (2016) is the share of the outputs of a channel that are zero after the ReLU, over the images of a validation set and the positions of the channel. Hu et al. (2016) prune the channels of highest APoZ, then retrain the network. Li et al. (2017) prune instead, in each layer, the filters of smallest L1 norm, that is, of smallest sum of absolute weights. Random pruning is a strong baseline: after fine-tuning, filters pruned at random in each layer perform on par with more elaborate criteria (Mittal et al., 2018). Li et al. (2022) draw at random the share of channels to prune in each layer, under a budget of computation, prune in each layer the channels of smallest norm, and keep the best of 100 such draws, which compares well with more elaborate methods. All these methods prune a trained network, which is then retrained or fine-tuned. Dufort-Labbé et al. (2025) instead prune during training: they remove the neurons that die as training proceeds, and encourage their death with noise injection and regularization.</p>
+
+    <p>The literature thus offers many ways to correct dead ReLUs and to prune channels, but, to the best of our knowledge, no simple tool that checks the ReLU activations of any model on any dataset: one that shows which parts of an architecture never activate over a full pass on the data, where the dying ReLU occurs in a given network, and how much of the network it affects. Such a map is our main contribution. To show how it can be used, we prune the channels it marks as dead in two networks, and measure the effect on their parsimony. These pruning experiments are a demonstration of the tool, not a new pruning method. The AIC weighs the number of parameters of a model against its fit to the data: \(\mathrm{AIC} = 2k - 2\ln\hat{L}\), where \(k\) is the number of parameters and \(\hat{L}\) the maximized likelihood. In the same spirit, we compare networks on two axes, the number of parameters and the performance on the task: a network is more parsimonious than another if it performs as well with fewer parameters. <a href="#pruning">Section 04</a> makes this definition precise.
     </p>
 
     <span class="eyebrow">Our contributions</span>
     <ul class="contrib-list">
-      <li>Given a PyTorch model and a PyTorch DataLoader, a __user-friendly__ [EMILIEN: put in __bold__ please] tool that maps and visualizes dead ReLU units across every sample in the loader. It is available on PyPI:
+      <li>Given a PyTorch model and a PyTorch DataLoader, a <strong>user-friendly</strong> tool that maps and visualizes dead ReLU units across every sample in the loader. It is available on PyPI:
         <a href="https://pypi.org/project/deadrelu/" target="_blank" rel="noopener"><img src="https://img.shields.io/pypi/v/deadrelu?logo=pypi&amp;logoColor=white&amp;label=PyPI" alt="deadrelu on PyPI" style="height:20px; vertical-align:middle;"></a>
         <code>pip install deadrelu</code></li>
-      <li>__Case studies__ in supervised learning: cat vs. dog classification on CIFAR-10 (Krizhevsky, 2009) with a small CNN, and detection of malignant patterns in screening mammograms of the RSNA challenge (Chen et al., 2025) with ResNet-50 (He et al., 2016). For each network, we map the dead units with our tool, The complete implementation is available on our GitHub repository (see below).</li>
-      <li>__Pruning experiments__: we simply deleted the dead channels found by the deadrelu tool and retrained the architectures several times, to observe the effect on performance and parsimony. We compare with the baseline (full) architecture, and with four other pruning criteria from the literature, to assess in particular the impact of our pruning strategy.</li>
+      <li><strong>Case studies</strong> in supervised learning: cat vs. dog classification on CIFAR-10 (Krizhevsky, 2009) with a small CNN, and detection of malignant patterns in screening mammograms of the RSNA challenge (Chen et al., 2025) with ResNet-50 (He et al., 2016). For each network, we map the dead channels with our tool. The complete implementation is available on our GitHub repository (see below).</li>
+      <li><strong>Pruning experiments</strong>: as a demonstration of the tool, we simply remove the dead channels it finds, retrain each network 10 times, and measure the effect on performance and parsimony. We compare with the baseline (full) network, and with four pruning criteria from the literature. All the experiments are on GitHub:</li>
     </ul>
 
     <a class="repo-btn" href="https://github.com/EmilienJemelen/deadrelu" target="_blank" rel="noopener">
@@ -660,7 +675,7 @@
     </section>
 
     <section class="section" id="method">
-      <h2>02 — A generalist mapping tool for dead ReLu</h2>
+      <h2>02. A generalist mapping tool for dead ReLUs</h2>
       <span class="eyebrow">From activation to visualization</span>
       <p>
         To analyze the internal behavior of a network, data is propagated through the model.
@@ -670,7 +685,7 @@
       </p>
 
 <div class="nv-wrap">
-  <h2 class="nv-title">Building the Visualization() function</h2>
+  <h2 class="nv-title">Building the visualization() function</h2>
  
   <div class="nv-steps" id="nv-steps"></div>
   <p class="nv-desc" id="nv-desc"></p>
@@ -692,43 +707,22 @@
 </div>
 
       <p>
-        Step 3 above is the core of the method: a neuron that does not produce a strictly positive
-        (ReLu-activated) value on $\tau$% of the images of the dataset is what we call a <strong>dead neuron</strong>.
-        By default, the tool works at the level of channels, with a threshold \(\tau\) on the share of images (by default, \(\tau = 100\%\), but this hyper-parameter can be set by the user).
-        We now state these criteria formally.
+        Step 3 above is the core of the method: a channel whose ReLU output is zero on at least a
+        share \(\tau\) of the images of the dataset is what we call a <strong>dead channel</strong>.
+        The threshold \(\tau\) is set by the user (by default, \(\tau = 100\%\)).
+        We now state this criterion formally.
       </p>
 
 <div class="callout">
   <span class="eyebrow" style="color:var(--accent-red)">
-    Dead neuron and dead channel criteria
+    Dead channel criterion
   </span>
 
-  <p>[EMILIEN: you can simplify and only use the dead channel criterion below, the one which takes $\tau$ into account]
-    Let \(a_i^{(k)}(x)\) denote the post-ReLU activation of neuron \(i\) in layer
-    \(k\) for an input image \(x \in \mathcal{D}\). A neuron is considered
-    <em>dead</em> if its activation remains non-positive for every image in the
-    dataset. We define the dead-neuron indicator as:
-  </p>
-
-  <p style="text-align:center; font-size:1.2rem; margin:1.5rem 0;">
-    \[
-    d_i^{(k)}
-    =
-    \mathbf{1}\!\left(
-    \forall x \in \mathcal{D},
-    \; a_i^{(k)}(x)\le 0
-    \right)
-    \]
-  </p>
-
   <p>
-    where \(\mathbf{1}(\cdot)\) denotes the indicator function.
-  </p>
-
-  <p style="margin-top:1rem;">
-    In a convolutional layer, channel \(c\) is <em>silent</em> on image \(x\) if its activation
-    \(a_{c,p}^{(k)}(x)\) is non-positive at every spatial position \(p\). The channel is <em>dead at
-    threshold</em> \(\tau\) if it is silent on at least a share \(\tau\) of the images:
+    Let \(a_{c,p}^{(k)}(x)\) denote the post-ReLU activation of channel \(c\) of layer \(k\) at spatial
+    position \(p\), for an input image \(x\) of the dataset \(\mathcal{D}\). Channel \(c\) is
+    <em>silent</em> on image \(x\) if this activation is non-positive at every position \(p\). The
+    channel is <em>dead at threshold</em> \(\tau\) if it is silent on at least a share \(\tau\) of the images:
   </p>
 
   <p style="text-align:center; font-size:1.2rem; margin:1.5rem 0;">
@@ -740,24 +734,27 @@
     \mathbf{1}\!\left(\forall p,\; a_{c,p}^{(k)}(x)\le 0\right)
     \ge \tau
     \right)
+    \tag{1}
     \]
   </p>
 
   <p>
-    With \(\tau = 100\%\), a channel is dead if all its neurons are dead. A lower \(\tau\) relaxes the
-    criterion: with \(\tau = 20\%\), a channel is dead if it is silent on at least one image in five.
-    A unit of a fully connected layer is a channel with a single position. In the package, \(\tau\) is the argument <code>channel_perc</code>.
+    where \(\mathbf{1}(\cdot)\) denotes the indicator function. With \(\tau = 100\%\), a channel is dead
+    if it is silent on every image. A lower \(\tau\) relaxes the criterion: with \(\tau = 20\%\), a
+    channel is dead if it is silent on at least one image in five. Since a silent channel is zero at every position, a channel dead
+    at threshold \(\tau\) has an APoZ (Hu et al., 2016) of at least \(\tau\). In the package, \(\tau\) is the argument
+    <code>channel_perc</code> of the function <code>visualization()</code>, given as a fraction (0.2 for 20%).
   </p>
 </div>
 
     </section>
 
 <section class="section" id="visualization">
-  <h2>03 — Visualization use cases</h2>
+  <h2>03. Visualization use cases</h2>
 
   <h3 id="case-smallcnn">SmallCNN on CIFAR-10</h3>
   <p>
-    As an initial validation of our visualization tool, we applied our method to a lightweight CNN (SmallCNN). The architecture consists of two convolutional layers, each followed by a ReLU activation function and a max-pooling operation, and two fully connected layers, the first of which is followed by a ReLU activation. The network was trained on a binary classification task derived from the CIFAR-10 dataset (cat vs. dog) for 10 epochs. The weights at the end of training, with a test accuracy of 69.0%, were used for all subsequent visualization experiments. Figure 1 maps the dead channels over the 2,000 test images, at \(\tau = 100\%\).
+    As an initial validation of our visualization tool, we applied our method to a lightweight CNN (SmallCNN). The architecture consists of two convolutional layers, each followed by a ReLU activation function and a max-pooling operation, and two fully connected layers, the first of which is followed by a ReLU activation. The network was trained on a binary classification task derived from the CIFAR-10 dataset (cat vs. dog) for 10 epochs. The weights at the end of training, with a test accuracy of 69.0%, were used for the visualization experiments. Figure 2 maps the dead channels over the 2,000 test images, at \(\tau = 100\%\).
   </p>
 
   <figure>
@@ -768,15 +765,15 @@
         loading="lazy">
     </iframe>
     <figcaption>
-      Figure 1. Interactive map of the dead channels of SmallCNN over the CIFAR-10 test images (cats and dogs), at \(\tau = 100\%\). Each layer is colored by its share of dead channels, from light to dark red, or in green if it has none. The bars above the graph give this share for each layer (click one to find the layer), and the graph can be searched, panned and zoomed.
+      Figure 2. Interactive map of the dead channels of SmallCNN over the CIFAR-10 test images (cats and dogs), at \(\tau = 100\%\). This map is the output of a single call to the function <code>visualization()</code> of the <code>deadrelu</code> package, shown as is. Each layer is automatically colored by its share of dead channels, from light to dark red, or in green if it has none. The bars above the graph give this share for each layer (click one to find the layer), and the graph can be searched, panned and zoomed.
     </figcaption>
   </figure>
 
-  <p>Observation: dead channels are rare overall, 13 of the 116 channels of the three ReLU layers (11.2%), and located in a single layer. No dead unit was found in the convolutional layers. Every dead unit lies in fc1, the penultimate layer, where 13 of 64 channels (20.3%) never activate. The last layer, fc2, is not followed by a ReLU and is not measured. In terms of trainable weights, the 13 units account for their 13 × (512 + 1) incoming weights and their 13 × 2 outgoing weights, ie 6,695 of the 44,214 trainable weights (15.1%). This first case already shows that dead units are not evenly distributed across a network, a question we now examine at a larger scale with ResNet-50.</p>
+  <p>Visualization results: at \(\tau = 100\%\), dead channels are rare overall, 13 of the 116 channels of the three ReLU layers (11.2%), and located in a single layer. No dead channel was found in the convolutional layers. Every dead channel lies in fc1, the penultimate layer, where 13 of 64 channels (20.3%) never activate. The last layer, fc2, is not followed by a ReLU and is not measured. In terms of trainable weights, the 13 channels account for their 13 × (512 + 1) incoming weights and their 13 × 2 outgoing weights, that is, 6,695 of the 44,214 trainable weights (15.1%). This first case already shows that dead channels are not evenly distributed across a network, a question we now examine at a larger scale with ResNet-50.</p>
 
   <h3 id="case-rsna">ResNet-50 on RSNA screening mammograms</h3>
   <p>
-    Following the validation of the visualization pipeline on SmallCNN, the method was applied to a ResNet-50 (He et al., 2016) trained to detect cancer in the screening mammograms of the RSNA Screening Mammography Breast Cancer Detection challenge (Chen et al., 2025). The 54,706 images of its public training set, from 11,913 patients, are split by patient into training, validation and test sets (60%, 20% and 20% of the patients), with about 2.1% of images with cancer in each set. The network starts from ImageNet weights and is fine-tuned for 10 epochs on 256 × 256 images, with a binary cross-entropy where positive images are weighted by the ratio of negatives to positives [EMILIEN: can't you just say "oversampled to reach balanced batches?"]. The weights of the lowest validation loss are kept, with a test AUC of 0.694. The map is computed over the 10,882 test images. Only 66 of the 22,720 channels (0.3%) are silent on all of them. Figure 2 shows the channels dead at \(\tau = 20\%\) (aggressive: a ReLu is declared "dead" if it does not activate at least 20% on the test set), the threshold also used in the pruning experiments below.[EMILIEN: explain why 20% makes sense, or say the choice is explained later in section xxx. And please say in the corresponding section that 20% is ~+/- the lowest \tau so that you get equal performances with our pruning strategy, which is the optimum since we want to prune as much as possible to increase parsimony. Maybe you can write a formula such as \tau* = min \tau s.t. equal performances?]
+    The visualization tool was applied to a ResNet-50 (He et al., 2016) trained to detect cancer in the screening mammograms of the RSNA Screening Mammography Breast Cancer Detection challenge (Chen et al., 2025). The 54,706 images of its public training set, from 11,913 patients, are split by patient into training, validation and test sets (60%, 20% and 20% of the patients), with about 2.1% of images with cancer in each set. The network starts from ImageNet weights and is fine-tuned for 10 epochs on 256 × 256 images, with a binary cross-entropy in which the positive images are weighted so that both classes weigh equally. The weights of the lowest validation loss are kept, with a test AUC of 0.694. This AUC is modest: the images are downsampled to 256 × 256 pixels, since the aim here is to map the dead channels, not to develop a state-of-the-art model. The map is computed over the 10,882 test images. At \(\tau = 100\%\), only 66 of the 22,720 channels (0.3%) are dead, that is, silent on all of them. Figure 3 shows the channels dead at \(\tau = 20\%\), that is, silent on at least one test image in five. This is the threshold selected in <a href="#pruning">Section 04</a>, the lowest tested at which removing the dead channels does not lower the validation AUC significantly.
   </p>
 
   <figure class="figure-wide">
@@ -789,197 +786,279 @@
         allow="fullscreen">
     </iframe>
     <figcaption>
-      Figure 2. Interactive map of the dead channels of ResNet-50 over the RSNA test images, at \(\tau = 20\%\), with the same colors and controls as Figure 1.
+      Figure 3. Interactive map of the dead channels of ResNet-50 over the RSNA test images, at \(\tau = 20\%\), output by <code>visualization()</code> as Figure 2, with the same colors and controls. For readability, <code>deadrelu</code> draws a large model as side-by-side columns of whole blocks: here, one column per stage of ResNet-50, from layer1 on the left to layer4 on the right.
     </figcaption>
   </figure>
 
-  <p>Observation: 4,799 of the 22,720 channels (21.1%) are dead at \(\tau = 20\%\), and they carry 28.5% of the weights. 38 of the 49 measured layers have at least one dead channel, but the phenomenon is concentrated in the last stage [EMILIEN: what is a "stage" of the network? undefined to me] of the network (layer4), which holds 4,681 of the dead channels (97.5%) and where half of the channels are dead (50.8%). In the first three stages, at most 1.9% of the channels of a stage are dead. Within the last stage, the share of dead channels at the output of each block grows with depth: 27.1%, 75.1% and 96.4%. The output of the last block, which feeds the classifier through average pooling, is the most affected layer, as fc1 is in SmallCNN: 1,975 of its 2,048 channels are silent on at least one test image in five [EMILIEN: but couldn't that be explained by the fact that some channels are responsible for one class only? and we're close to the classification head?] REPRENDRE ICI, and 52 on all of them.</p>
+  <p>Visualization results: at \(\tau = 20\%\), 4,799 of the 22,720 channels (21.1%) are dead, and they carry 28.5% of the weights. ResNet-50 is a sequence of four stages, named layer1 to layer4 in its PyTorch implementation, of 3, 4, 6 and 3 residual blocks, each stage working at half the spatial resolution of the previous one. 38 of the 49 measured layers have at least one dead channel, but the phenomenon is concentrated in the last stage (layer4), which holds 4,681 of the dead channels (97.5%) and where half of the channels are dead (50.8%). In the first three stages, at most 1.9% of the channels of a stage are dead. Within the last stage, the share of dead channels at the output of each block grows with depth: 27.1%, 75.1% and 96.4%. The output of the last block, which feeds the classifier through average pooling, is the most affected layer, as fc1 is in SmallCNN: 1,975 of its 2,048 channels are dead at \(\tau = 20\%\), and 52 at \(\tau = 100\%\).</p>
 
 </section>
 
     <section class="section" id="pruning">
-      <h2>04 — Pruning use cases</h2>
+      <h2>04. Pruning use cases</h2>
+
+      <p>
+        We now assess the effect of pruning the dead channels, with two questions. Does the pruned network reach the same test performance with fewer parameters, that is, is it more parsimonious? Does removing the dead channels do better than removing random channels, or the channels chosen by the pruning criteria of the literature?
+      </p>
 
       <span class="eyebrow">Protocol</span>
       <p>
-        We now remove the dead channels and retrain each network, to measure the effect on performance and parsimony. For each task, a baseline network is first trained 10 times, with seeds 0 to 9. SmallCNN is trained for 60 epochs on 8,000 training images of CIFAR-10 cats and dogs, with 2,000 others for validation, always from the same initial weights. ResNet-50 is trained for 20 epochs on the RSNA training split, from ImageNet weights. A channel is dropped at threshold \(\tau\) if it is dead at this threshold on the validation images in at least 5 of the 10 baseline runs. The network is then retrained with the same 10 seeds, its dropped channels set to zero at the output of their ReLU at every forward pass. This computes the same function as the network without these channels and without the weights that no longer affect the output, which we count as removed (we verify it at the end of this section). Each run is scored by its test AUC at the epoch of lowest validation loss.
+        Each task has three splits. The training split is used to train the networks. The validation split is used to find the dead channels, the best epoch of each run and the threshold \(\tau^*\). The test split is used only to report performance, so that none of these choices depends on it. Figure 4 summarizes the protocol. For each task, a baseline network is first trained 10 times, with seeds 0 to 9. SmallCNN is trained for 60 epochs on 8,000 training images of CIFAR-10 cats and dogs, with 2,000 others for validation, always from the same initial weights, and tested on the 2,000 test images of CIFAR-10 cats and dogs. ResNet-50 is trained for 20 epochs on the RSNA training split, from ImageNet weights. Channel \(c\) of layer \(k\) is then pruned at threshold \(\tau\) if it is dead at this threshold on the validation images in at least 5 of the 10 baseline runs:
+      </p>
+
+      <p style="text-align:center; font-size:1.2rem; margin:1.5rem 0;">
+        \[
+        \pi_c^{(k)}(\tau)
+        =
+        \mathbf{1}\!\left(
+        \frac{1}{R}\sum_{r=1}^{R} d_c^{(k)}(\tau;\theta_r)
+        \ge \frac{1}{2}
+        \right)
+        \tag{2}
+        \]
       </p>
 
       <p>
-        We compare the dead channels with four criteria from the literature, each retrained with the same 10 seeds. Three of them drop as many channels as the dead channels in each layer: random channels drawn again for each seed (Mittal et al., 2018), the channels of highest APoZ (Hu et al., 2016), and the channels whose filters have the smallest L1 norm. The fourth is the random allocation of Li et al. (2022). In each layer, a share of the channels is drawn uniformly between 0 and the share of weights removed by the dead channels, and the channels of smallest L1 norm are dropped. A draw is kept if it removes as many weights as the dead channels, within 2% of all weights. APoZ and L1 norms are averaged over 10 baseline runs. We leave out the method of Dufort-Labbé et al. (2025). It changes the training itself, with noise injection, regularization and pruning during training, while the criteria compared here share the same training and differ only in the channels they drop.
+        where \(d_c^{(k)}(\tau;\theta_r)\) is the dead channel criterion (1), computed on the validation images with the weights \(\theta_r\) of baseline run \(r\), and \(R = 10\). Thus \(\pi_c^{(k)}(\tau)\) equals 1 if channel \(c\) of layer \(k\) is pruned at threshold \(\tau\), and 0 otherwise. We call the channels with \(\pi_c^{(k)}(\tau) = 1\) the dead channels (ours). The network is then retrained with the same 10 seeds, its pruned channels set to zero at the output of their ReLU at every forward pass. This computes the same function as the network without these channels and without the weights that no longer affect the output, which we count as removed. Each run keeps its weights of lowest validation loss, on which its validation and test AUC are measured.
       </p>
 
-      <span class="eyebrow">SmallCNN on CIFAR-10</span>
+      <figure>
+        <svg viewBox="0 0 780 290" role="img" aria-label="Protocol of the pruning experiments, in six steps" style="width:100%; height:auto; display:block;" font-family="Inter, -apple-system, sans-serif">
+          <defs>
+            <marker id="pf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+            </marker>
+          </defs>
+          <g fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#pf-arrow)">
+            <line x1="240" y1="60" x2="268" y2="60"/>
+            <line x1="510" y1="60" x2="538" y2="60"/>
+            <polyline points="660,110 660,140 120,140 120,178"/>
+            <line x1="240" y1="230" x2="268" y2="230"/>
+            <line x1="510" y1="230" x2="538" y2="230"/>
+          </g>
+          <g stroke-width="1.2">
+            <rect x="1" y="10" width="239" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"/>
+            <rect x="271" y="10" width="239" height="100" rx="8" fill="#fdf2f2" stroke="#d9383a"/>
+            <rect x="541" y="10" width="238" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"/>
+            <rect x="1" y="180" width="239" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"/>
+            <rect x="271" y="180" width="239" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"/>
+            <rect x="541" y="180" width="238" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"/>
+          </g>
+          <g font-size="14" font-weight="600" fill="#1a1a1a">
+            <text x="14" y="36">1. Baseline</text>
+            <text x="284" y="36">2. Dead channels</text>
+            <text x="554" y="36">3. Pruning</text>
+            <text x="14" y="206">4. Retraining</text>
+            <text x="284" y="206">5. Threshold</text>
+            <text x="554" y="206">6. Evaluation</text>
+          </g>
+          <g font-size="12" fill="#555555">
+            <text x="14" y="58">Train the full network 10 times,</text>
+            <text x="14" y="75">with seeds 0 to 9.</text>
+            <text x="284" y="58">Map the dead channels of each</text>
+            <text x="284" y="75">baseline run with deadrelu.</text>
+            <text x="554" y="58">For each τ, prune the channels</text>
+            <text x="554" y="75">dead in at least 5 runs (Eq. 2).</text>
+            <text x="14" y="228">Retrain each pruned network</text>
+            <text x="14" y="245">10 times, with the same seeds.</text>
+            <text x="284" y="228">τ*: the lowest τ with no</text>
+            <text x="284" y="245">significant drop in AUC (Eq. 3).</text>
+            <text x="554" y="228">Report the test AUC at τ*, and</text>
+            <text x="554" y="245">compare with the other criteria.</text>
+          </g>
+          <g font-size="10.5" fill="#888888" letter-spacing="0.06em">
+            <text x="14" y="98">TRAINING SPLIT</text>
+            <text x="284" y="98">VALIDATION SPLIT</text>
+            <text x="554" y="98">VALIDATION SPLIT</text>
+            <text x="14" y="268">TRAINING SPLIT</text>
+            <text x="284" y="268">VALIDATION SPLIT</text>
+            <text x="554" y="268">TEST SPLIT</text>
+          </g>
+        </svg>
+        <figcaption>
+          Figure 4. Protocol of the pruning experiments. Steps 3 and 4 are run for each threshold \(\tau\) tested, and step 5 compares them. The test split is used only at step 6. The other criteria are retrained and evaluated as in steps 4 and 6.
+        </figcaption>
+      </figure>
+
       <p>
-        Up to \(\tau = 20\%\), removing the dead channels leaves the test AUC unchanged. At \(\tau = 20\%\), the 32 dropped channels (28% of the channels) carry 37.3% of the weights, and the test AUC is 0.799 against 0.800 for the baseline (paired difference over the 10 seeds: 0.001 ± 0.009). Below this threshold, the AUC decreases, down to 0.775 at \(\tau = 1\%\) with 66.3% of the weights removed. At every threshold, the dead channels do better than as many random channels, on 8 or 9 seeds out of 10, by 0.006 to 0.015 of AUC (Table 1, Figure 3). They do as well as the channels of highest APoZ and the channels of smallest L1 norm, which have 29 and 22 of their 32 channels in common with them at \(\tau = 20\%\). With either criterion, the mean paired difference is below 0.003 of AUC at every threshold, and is not significant (paired t-test, p ≥ 0.09). The random allocation of Li et al. (2022) does worse than the dead channels, on 8 or 9 seeds out of 10, by 0.009 to 0.018 of AUC. It also drops the channels of smallest L1 norm, but spreads them over the two convolutional layers and fc1, while the dead channels all lie in fc1, except 2 at \(\tau = 1\%\). The dead channels thus indicate in which layer to prune.
+        The lower the threshold, the more channels are pruned. We therefore select the lowest threshold at which pruning does not lower the validation AUC significantly:
+      </p>
+
+      <p style="text-align:center; font-size:1.2rem; margin:1.5rem 0;">
+        \[
+        \tau^* = \min \left\{ \tau \in \mathcal{T} : p(\tau) \ge 0.05 \right\}
+        \tag{3}
+        \]
+      </p>
+
+      <p>
+        where \(\mathcal{T}\) is the set of thresholds tested, and \(p(\tau)\) is the p-value of a two-sided paired t-test over the 10 seeds, of the null hypothesis \(H_0\) that the baseline and the network pruned at threshold \(\tau\) have the same mean validation AUC. This is not a test of non-inferiority: \(p(\tau) \ge 0.05\) means that the drop in AUC is not significant, not that there is no drop. The gain in parsimony is then the share of weights removed at \(\tau^*\):
+      </p>
+
+      <p style="text-align:center; font-size:1.2rem; margin:1.5rem 0;">
+        \[
+        \rho = 1 - \frac{W(\tau^*)}{W}
+        \tag{4}
+        \]
+      </p>
+
+      <p>
+        where \(W\) is the number of weights of the full network, and \(W(\tau^*)\) that of the network pruned at \(\tau^*\).
+      </p>
+
+      <p>
+        We compare the dead channels (ours, Eq. 2) with the four criteria of <a href="#related-work">Related work</a>, recalled below, each retrained with the same 10 seeds. Three of them prune, in each layer, as many channels as the dead channels: random channels, drawn again for each seed (Mittal et al., 2018), the channels of highest APoZ (Hu et al., 2016), and the channels of smallest L1 norm (Li et al., 2017). APoZ and L1 norms are averaged over 10 further baseline runs with the same seeds. The fourth criterion, the random allocation of Li et al. (2022), prunes about the same share of weights as the dead channels. For each seed, it draws the share of channels to prune in each layer uniformly between 0 and the share of weights removed by the dead channels, and prunes in each layer the channels of smallest L1 norm. The draw is kept if the share of weights it removes differs from that of the dead channels by at most 2 percentage points, and is drawn again otherwise. Li et al. (2022) keep the best of 100 such draws, while we keep a single draw per seed: our results are therefore likely pessimistic for their criterion. We leave out the method of Dufort-Labbé et al. (2025), for it changes the training itself, while the criteria compared here share the same training and differ only in the channels they prune.
+      </p>
+
+      <span class="eyebrow">Pruning results: SmallCNN on CIFAR-10</span>
+      <p>
+        The dead channels were pruned at six thresholds, from \(\tau = 100\%\) down to \(\tau = 1\%\). On the validation split, pruning them does not lower the AUC significantly from \(\tau = 100\%\) down to \(\tau = 20\%\) (p ≥ 0.23), but does at \(\tau = 10\%\) (p = 0.04), so \(\tau^* = 20\%\). On the test split, at \(\tau^* = 20\%\), the 32 pruned channels (28% of the channels) carry 37.3% of the weights, so \(\rho = 37.3\%\), and the test AUC is 0.799, as for the baseline (paired difference over the 10 seeds: 0.001 ± 0.009). Below \(\tau^*\), the test AUC decreases, down to 0.775 at \(\tau = 1\%\) with 66.3% of the weights removed, a significant drop (p = 0.007). At every threshold, the dead channels (ours) do better than as many random channels, on 8 or 9 seeds out of 10, by 0.006 to 0.015 of AUC (Table 1, Figure 5). They do as well as the channels of highest APoZ and the channels of smallest L1 norm, which have 29 and 22 of their 32 channels in common with them at \(\tau = 20\%\). With either criterion, the mean paired difference is below 0.003 of AUC at every threshold, and is not significant (paired t-test, p ≥ 0.09). The random allocation of Li et al. (2022) does worse than the dead channels, on 8 or 9 seeds out of 10, by 0.009 to 0.018 of AUC. It prunes channels in the two convolutional layers as well as in fc1, while nearly all the dead channels lie in fc1.
       </p>
 
       <figure>
         <img src="pruning_cifar.png" alt="Test AUC against the share of weights removed, for the dead channels and each other criterion, on CIFAR-10" style="width:100%; display:block;">
         <figcaption>
-          Figure 3. SmallCNN on CIFAR-10: test AUC (mean ± standard deviation over 10 seeds) against the share of weights removed, at \(\tau\) = 100%, 50%, 20%, 10%, 5% and 1%. Each panel compares the dead channels (red) with one other criterion (blue). Grey band: baseline, mean ± standard deviation.
+          Figure 5. SmallCNN on CIFAR-10: test AUC (mean ± standard deviation over 10 seeds) against the share of weights removed, at \(\tau\) = 100%, 50%, 20%, 10%, 5% and 1%. Each panel compares the dead channels (ours, red) with one other criterion (blue). Grey band: baseline, mean ± standard deviation.
         </figcaption>
       </figure>
 
-      <span class="eyebrow">ResNet-50 on RSNA</span>
+      <span class="eyebrow">Pruning results: ResNet-50 on RSNA</span>
       <p>
-        At \(\tau = 100\%\), only 12 channels are dead, which carry 0.03% of the weights. At \(\tau = 20\%\), the 5,670 dropped channels (25% of the channels) carry 34.9% of the weights. The test AUC is 0.646 against 0.668 for the baseline. This gap is within the variability between seeds (paired difference 0.022 ± 0.035, paired t-test p = 0.08), and close to the gap at \(\tau = 100\%\) (0.018), where almost nothing is removed. Dropping as many random channels collapses the test AUC to 0.572, below the dead channels on all 10 seeds (Table 1, Figure 4). <mark>Comparison with APoZ, L1 norm and the random allocation of Li et al. (2022): benchmark running.</mark>
+        The dead channels were pruned at three thresholds: \(\tau = 100\%\), 50% and 20%. We did not go lower: at \(\tau = 2\%\) and below, all 2,048 channels at the output of the last block are pruned, and the output of the network becomes constant. The thresholds between 2% and 20% were left out to limit computation. On the validation split, the AUC does not drop significantly at any of the three thresholds tested (p ≥ 0.54). Hence \(\tau^* = 20\%\), the lowest threshold tested, and a lower threshold might also pass the test. On the test split, at \(\tau^* = 20\%\), the 5,670 pruned channels (25% of the channels) carry 34.9% of the weights, so \(\rho = 34.9\%\), and the test AUC is 0.646 against 0.668 for the baseline. This gap is within the variability between seeds (paired difference 0.022 ± 0.035, p = 0.08), and of the same size as at \(\tau = 100\%\) (test AUC 0.649), where only 12 channels, carrying 0.03% of the weights, are pruned. Random channels were compared at the three thresholds. To limit computation, the three other criteria were compared at \(\tau^* = 20\%\) only, the most aggressive pruning tested. Pruning as many random channels collapses the test AUC to 0.572, below the dead channels on all 10 seeds (Table 1, Figure 6). The channels of highest APoZ, which have 5,341 of their 5,670 channels in common with the dead channels, do as well (0.643, paired difference 0.003 ± 0.027, p = 0.72). The channels of smallest L1 norm, with 4,565 channels in common, do worse (0.599, below the dead channels on 8 seeds out of 10, paired difference 0.047 ± 0.046, p = 0.01). The random allocation of Li et al. (2022), which prunes 4,183 channels on average for the same share of weights, does not differ significantly from the dead channels (ours): 0.637, paired difference 0.009 ± 0.021, p = 0.19.
       </p>
 
       <figure>
-        <img src="pruning_rsna.png" alt="Test AUC against the share of weights removed, for the dead and random channels, on RSNA" style="width:100%; max-width:480px; display:block; margin:0 auto;">
+        <img src="pruning_rsna.png" alt="Test AUC against the share of weights removed, for the dead channels and each other criterion, on RSNA" style="width:100%; display:block;">
         <figcaption>
-          Figure 4. ResNet-50 on RSNA: test AUC (mean ± standard deviation over 10 seeds) against the share of weights removed, at \(\tau\) = 100%, 50% and 20%. Dead channels (red) and random channels (blue). Grey band: baseline, mean ± standard deviation.
+          Figure 6. ResNet-50 on RSNA: test AUC (mean ± standard deviation over 10 seeds) against the share of weights removed. Each panel compares the dead channels (ours, red) with one other criterion (blue). To limit computation, random channels were compared at \(\tau\) = 100%, 50% and 20%, and the other criteria at \(\tau = 20\%\) only. Grey band: baseline, mean ± standard deviation.
         </figcaption>
       </figure>
 
       <p>
-        The learning curves at \(\tau = 20\%\) explain this collapse (Figure 5). Without its dead channels, the network still fits its training data (training AUC 0.95 after 20 epochs, against 0.98 for the baseline). Without as many random channels, it cannot (training AUC 0.54). Removing the dead channels also reduces overfitting: after the best epoch, the validation loss rises to 1.51, against 2.05 for the baseline.
+        We now zoom in on the learning curves of ResNet-50 on RSNA at \(\tau = 20\%\) (Figure 7). They explain the collapse of the random channels. Without its dead channels (ours), the network still fits its training data (training AUC 0.95 after 20 epochs, against 0.98 for the baseline). Without as many random channels, it cannot (training AUC 0.54). Removing the dead channels also reduces overfitting: after the best epoch, the validation loss rises to 1.51, against 2.05 for the baseline.
       </p>
 
       <figure>
         <img src="curves_rsna.png" alt="Loss and AUC per epoch on the training and validation splits, for the baseline, dead and random arms at tau = 20%" style="width:100%; display:block;">
         <figcaption>
-          Figure 5. ResNet-50 on RSNA, \(\tau = 20\%\): loss and AUC per epoch on the training (dashed) and validation (solid) splits, mean ± standard deviation over 10 seeds, for the baseline (grey), the dead channels removed (red) and as many random channels removed (blue).
+          Figure 7. ResNet-50 on RSNA, \(\tau = 20\%\): loss and AUC per epoch on the training (dashed) and validation (solid) splits, mean ± standard deviation over 10 seeds, for the baseline (grey), the dead channels (ours) removed (red) and as many random channels removed (blue).
         </figcaption>
       </figure>
 
       <table class="data-table compact">
         <thead>
-          <tr><th class="num">\(\tau\)</th><th class="num">Channels dropped</th><th class="num">Weights removed</th><th class="num">Dead</th><th class="num">Random</th><th class="num">APoZ</th><th class="num">L1 norm</th><th class="num">Li et al.</th></tr>
+          <tr><th class="num">\(\tau\)</th><th class="num">Channels pruned</th><th class="num">Weights removed</th><th class="num">Dead (ours)</th><th class="num">Random</th><th class="num">APoZ</th><th class="num">L1 norm</th><th class="num">Li et al.</th></tr>
         </thead>
         <tbody>
-          <tr><th colspan="8">SmallCNN on CIFAR-10: 116 channels, 44,214 weights, baseline test AUC 0.800</th></tr>
+          <tr><th colspan="8">SmallCNN on CIFAR-10: 116 channels, 44,214 weights, baseline test AUC 0.799</th></tr>
           <tr><td class="num">100%</td><td class="num">18</td><td class="num">21.0%</td><td class="num">0.803</td><td class="num">0.797</td><td class="num">0.802</td><td class="num">0.802</td><td class="num">0.793</td></tr>
-          <tr><td class="num">50%</td><td class="num">22</td><td class="num">25.6%</td><td class="num">0.802</td><td class="num">0.796</td><td class="num">0.802</td><td class="num">0.801</td><td class="num">0.791</td></tr>
+          <tr><td class="num">50%</td><td class="num">22</td><td class="num">25.6%</td><td class="num">0.802</td><td class="num">0.797</td><td class="num">0.802</td><td class="num">0.801</td><td class="num">0.791</td></tr>
           <tr class="hi"><td class="num">20%</td><td class="num">32</td><td class="num">37.3%</td><td class="num">0.799</td><td class="num">0.790</td><td class="num">0.799</td><td class="num">0.799</td><td class="num">0.781</td></tr>
           <tr><td class="num">10%</td><td class="num">38</td><td class="num">44.3%</td><td class="num">0.793</td><td class="num">0.784</td><td class="num">0.795</td><td class="num">0.795</td><td class="num">0.784</td></tr>
           <tr><td class="num">5%</td><td class="num">47</td><td class="num">54.7%</td><td class="num">0.784</td><td class="num">0.774</td><td class="num">0.782</td><td class="num">0.783</td><td class="num">0.772</td></tr>
-          <tr><td class="num">1%</td><td class="num">57</td><td class="num">66.3%</td><td class="num">0.775</td><td class="num">0.760</td><td class="num">0.774</td><td class="num">0.775</td><td class="num">0.764</td></tr>
+          <tr><td class="num">1%</td><td class="num">57</td><td class="num">66.3%</td><td class="num">0.775</td><td class="num">0.760</td><td class="num">0.774</td><td class="num">0.775</td><td class="num">0.765</td></tr>
           <tr><th colspan="8">ResNet-50 on RSNA: 22,720 channels, 23,510,081 weights, baseline test AUC 0.668</th></tr>
-          <tr><td class="num">100%</td><td class="num">12</td><td class="num">0.03%</td><td class="num">0.649</td><td class="num">0.651</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
-          <tr><td class="num">50%</td><td class="num">3,690</td><td class="num">19.7%</td><td class="num">0.658</td><td class="num">0.642</td><td class="num">–</td><td class="num">–</td><td class="num">–</td></tr>
-          <tr class="hi"><td class="num">20%</td><td class="num">5,670</td><td class="num">34.9%</td><td class="num">0.646</td><td class="num">0.572</td><td class="num"><mark>…</mark></td><td class="num"><mark>…</mark></td><td class="num"><mark>…</mark></td></tr>
+          <tr><td class="num">100%</td><td class="num">12</td><td class="num">0.03%</td><td class="num">0.649</td><td class="num">0.651</td><td class="num">-</td><td class="num">-</td><td class="num">-</td></tr>
+          <tr><td class="num">50%</td><td class="num">3,690</td><td class="num">19.7%</td><td class="num">0.658</td><td class="num">0.642</td><td class="num">-</td><td class="num">-</td><td class="num">-</td></tr>
+          <tr class="hi"><td class="num">20%</td><td class="num">5,670</td><td class="num">34.9%</td><td class="num">0.646</td><td class="num">0.572</td><td class="num">0.643</td><td class="num">0.599</td><td class="num">0.637</td></tr>
         </tbody>
       </table>
       <p style="font-size:0.85rem; color:var(--text-secondary); text-align:left;">
-        Table 1. Mean test AUC over 10 seeds for each criterion, at the same number of channels per layer as the dead channels (random, APoZ, L1 norm) or at the same number of weights (Li et al., 2022). Highlighted: \(\tau = 20\%\), the lowest threshold at which removing the dead channels keeps the test AUC within the variability of the baseline, on both tasks. The other criteria were run at all thresholds on CIFAR-10, and at \(\tau = 20\%\) only on RSNA.
+        Table 1. Mean test AUC over 10 seeds for each criterion, at the same number of channels per layer as the dead channels (random, APoZ, L1 norm) or at about the same number of weights (Li et al., 2022). Highlighted: \(\tau^* = 20\%\), the lowest threshold at which the validation AUC does not drop significantly, among the six thresholds tested on CIFAR-10 and the three tested on RSNA. On RSNA, APoZ, L1 norm and Li et al. (2022) were run at \(\tau = 20\%\) only.
       </p>
 
       <span class="eyebrow">Training time and memory</span>
       <p>
-        Zeroing channels leaves the cost of training unchanged. To measure the gain in practice, we removed the 5,670 channels of \(\tau = 20\%\) from the ResNet-50 architecture, together with the weights that no longer affect the output. We checked that the pruned network computes the same function as the zeroed one: the largest gap between their logits is 10<sup>−7</sup>, for logits of order 10<sup>−2</sup>. We then measured, on one NVIDIA GeForce RTX 4060 GPU, the time and peak GPU memory of a training step (forward pass, backward pass and Adam update on a batch of 32 images of 256 × 256 pixels), and the time of a training epoch with the data pipeline of the experiments (Table 2).
+        In the experiments above, the pruned channels are set to zero, which leaves the cost of training unchanged. To measure the gain in practice, we removed from ResNet-50 the 5,670 channels pruned at \(\tau = 20\%\), together with the weights that no longer affect the output, and checked that the outputs of the network are unchanged (largest gap between logits: 10<sup>-7</sup>). We then measured, on one NVIDIA GeForce RTX 4060 GPU, the time and peak GPU memory of a training step (forward pass, backward pass and Adam update on a batch of 32 images of 256 × 256 pixels), and the time of a training epoch (Table 2).
       </p>
 
       <table class="data-table compact">
         <thead>
-          <tr><th></th><th class="num">Full</th><th class="num">Zeroed</th><th class="num">Pruned</th><th class="num">Pruned, last stage only</th></tr>
+          <tr><th></th><th class="num">Full</th><th class="num">Pruned</th></tr>
         </thead>
         <tbody>
-          <tr><td>Parameters</td><td class="num">23.51 M</td><td class="num">23.51 M</td><td class="num">15.31 M (−34.9%)</td><td class="num">15.43 M (−34.4%)</td></tr>
-          <tr><td>Parameters in memory (float32)</td><td class="num">94.0 MB</td><td class="num">94.0 MB</td><td class="num">61.2 MB</td><td class="num">61.7 MB</td></tr>
-          <tr><td>Multiply-accumulates per image</td><td class="num">5.34 G</td><td class="num">5.34 G</td><td class="num">4.75 G (−11.0%)</td><td class="num">4.82 G (−9.7%)</td></tr>
-          <tr><td>Training step</td><td class="num">217 ms</td><td class="num">230 ms (+5.8%)</td><td class="num">234 ms (+7.5%)</td><td class="num">205 ms (−5.4%)</td></tr>
-          <tr><td>Peak GPU memory of a training step</td><td class="num">3,958 MB</td><td class="num">4,807 MB (+21.5%)</td><td class="num">4,243 MB (+7.2%)</td><td class="num">3,765 MB (−4.9%)</td></tr>
-          <tr><td>Training epoch (32,842 images)</td><td class="num">235 s</td><td class="num">–</td><td class="num">252 s (+7.3%)</td><td class="num">223 s (−5.2%)</td></tr>
+          <tr><td>Parameters</td><td class="num">23.51 M</td><td class="num">15.31 M (-34.9%)</td></tr>
+          <tr><td>Parameters in memory (float32)</td><td class="num">94.0 MB</td><td class="num">61.2 MB (-34.9%)</td></tr>
+          <tr><td>Training step</td><td class="num">217 ms</td><td class="num">234 ms (+7.5%)</td></tr>
+          <tr><td>Peak GPU memory of a training step</td><td class="num">3,958 MB</td><td class="num">4,243 MB (+7.2%)</td></tr>
+          <tr><td>Training epoch (32,842 images)</td><td class="num">235 s</td><td class="num">252 s (+7.3%)</td></tr>
         </tbody>
       </table>
       <p style="font-size:0.85rem; color:var(--text-secondary); text-align:left;">
-        Table 2. Cost of training ResNet-50 on RSNA with the dead channels of \(\tau = 20\%\) zeroed (as in the experiments above), removed, or removed in the last stage only. Training steps: mean of 3 repeats of 50 steps, which differ by less than 1%. Peak memory: parameters, gradients, Adam state and activations. Epochs: mean of 2 epochs.
+        Table 2. Cost of training ResNet-50 on RSNA, full and with the channels pruned at \(\tau = 20\%\) removed. Training step: mean of 3 repeats of 50 steps, which differ by less than 1%. Peak memory: parameters, gradients, Adam state and activations. Training epoch: mean of 2 epochs.
       </p>
 
       <p>
-        The pruned network has 34.9% fewer parameters, and its weights take a third less memory. The gain in computation is much smaller, 11.0% fewer multiply-accumulates, because 5,607 of the 5,670 channels lie in the last stage of the network. This stage holds 64% of the weights but runs at the lowest resolution (8 × 8 positions for a 256 × 256 image), and accounts for only 20% of the computation. For the same reason, the memory of a training step is dominated by the activations of the first stages, which pruning barely reduces. On this GPU, the pruned network is even slower than the full one (+7.5% per step) and needs more memory (+7.2%). We traced this to the 63 channels removed in the first three stages. They leave irregular numbers of channels at high resolution, for instance 247 instead of 256, which GPU convolution kernels most likely handle less efficiently, and the residual connections then add channels by index. Removing only the channels of the last stage keeps 98.6% of the parameter reduction, and makes the training step 5.4% faster with 4.9% less peak memory. In short, removing the dead channels makes the model a third smaller in memory, but saves little training time.
+        Removing the dead channels makes the parameters of the model a third smaller in memory, but brings no gain in training time or in the peak memory of a training step, which are even slightly higher on this GPU. Most of the removed channels lie in the last stage, which runs at the lowest resolution (8 × 8 positions for a 256 × 256 image) and accounts for only 20% of the computation, while the memory of a training step is dominated by the activations of the first stages.
       </p>
     </section>
 
     <section class="section" id="conclusion">
 
-  <h2>05 — Concluding remarks</h2>
+  <h2>05. Concluding remarks</h2>
 
   <p>
-    Dead units are unevenly distributed in both settings, with one point of agreement: they
-    concentrate in the representation that feeds the classifier. In the CIFAR-10 CNN, they all
-    lie in the penultimate fully connected layer (20% of its units). In ResNet-50, 97.5% of the
-    channels dead at \(\tau = 20\%\) lie in the last stage, and 96% of the channels at the output
-    of the last block, which feeds the classifier, are silent on at least one image in five. This
-    holds despite the distance between the two networks in scale, data and task.
+    Dead channels are unevenly distributed in both networks, with one point of agreement: they
+    concentrate in the layers that feed the classifier. In SmallCNN, all the channels dead at
+    \(\tau = 100\%\) lie in the penultimate fully connected layer (20% of its channels). In
+    ResNet-50, 97.5% of the channels dead at \(\tau = 20\%\) lie in the last stage, and 96% of the
+    channels at the output of the last block, which feeds the classifier, are dead at this
+    threshold. This holds although the two networks, both trained for binary classification,
+    differ in size (44,214 against 23.5 million weights) and data (natural images against
+    mammograms).
   </p>
 
   <p>
-    Removing the dead channels and retraining confirms that they are not needed. On CIFAR-10,
-    removing the channels dead at \(\tau = 20\%\) leaves the test AUC unchanged with 37% fewer
-    weights. On RSNA, it removes 35% of the weights of ResNet-50, with a test AUC within the
-    variability between seeds. In both cases, the network is more parsimonious in the sense of
-    Section 01: it performs as well with fewer parameters. Dropping as many channels at random
-    does worse on both tasks, and on RSNA the network can then no longer fit its training data.
-    On CIFAR-10, the dead channels do as well as the channels of highest APoZ or smallest L1 norm
-    in the same layers, and better than a random allocation of the pruning across layers (Li et
-    al., 2022): the map of dead channels shows where to prune.
-    <mark>Same comparison on RSNA: benchmark running.</mark> In practice, the
-    pruned ResNet-50 is a third smaller in memory, but trains barely faster, because most of the
-    removed channels lie in the last stage, which accounts for little of the computation.
+    Pruning the dead channels makes both networks more parsimonious: at \(\tau^* = 20\%\), it
+    removes 37% of the weights of SmallCNN and 35% of those of ResNet-50, without a significant
+    drop in AUC. Pruning as many random channels does worse on both tasks, and on RSNA the network
+    can then no longer fit its training data. The dead channels (ours) do as well as the channels
+    of highest APoZ on both tasks, and as the channels of smallest L1 norm on CIFAR-10, while on
+    RSNA the channels of smallest L1 norm do worse. The random allocation of Li et al. (2022) does
+    worse on CIFAR-10, and does not differ significantly on RSNA. The map drawn by
+    <code>deadrelu</code> thus points to channels that the pruning literature would also remove.
+    This is consistent with work on over-parameterization, where pruning can remove over 90% of
+    the parameters of trained networks without compromising accuracy (Frankle and Carbin, 2019).
+    Hoefler et al. (2021) and He and Xiao (2024) review such methods.
   </p>
 
   <p>
-    More broadly, the counts we measure show how far a trained CNN can be from parsimonious:
-    a third of the weights of ResNet-50 can be removed on RSNA without a significant loss of
-    performance. This is consistent with existing work on over-parameterization, where pruning
-    routinely removes most of the weights of a trained CNN at no cost in accuracy (Frankle and
-    Carbin, 2019; Hoefler et al., 2021; He and Xiao, 2024), and our tool makes the phenomenon both
-    measurable and localizable in two very different settings.
+    In practice, the pruned ResNet-50 is a third smaller in memory, but does not train faster,
+    because most of the removed channels lie in the last stage, which accounts for little of the
+    computation. The networks studied here are small, with 44,214 and 23.5 million weights. Recent
+    CNNs exceed a billion parameters, such as InternImage-H, with 1.08 billion (Wang et al., 2023),
+    that is, 4.3 GB in float32. If a similar share of their channels were dead, removing them would
+    save over a gigabyte, which can decide whether a model fits in the memory of a given machine.
   </p>
 
   <p>
-    The concentration of dead units in the layer that feeds the classifier is worth flagging for
-    a second reason. Work on uncertainty quantification with Monte Carlo Dropout (MCD)
-    establishes empirically in some relevant use cases that dropout should be placed at the penultimate FC layer
-    in classification tasks to obtain the most monotonic<sup>*</sup> uncertainty
-    estimates. Whether the two observations are connected is an open
-    question. They may equally be incidental:
-    establishing that the pattern is robust would first require more datasets and more
-    architectures.
-  </p>
-
-  <p style="font-size:0.9em">
-    <sup>*</sup> Monotonicity here refers to the relation between the empirical error
-    rate and the threshold applied to the MCD uncertainty estimate. cf https://openreview.net/forum?id=icfTOGnHz2
-  </p>
-
-  <p>
-    Ultimately, finding and visualizing dead units is a diagnostic step. Acting on the
-    diagnosis, by changing the activation function or by dropping inactive units as we did, is a
-    separate and well-documented task (see <a href="#related-work">Related work</a>). The maps of
-    Section 03 are also empirical in the narrow sense: they are measured on a single set of
-    weights per network, from one training run, and on a finite dataset. The pruning experiments
-    go one step further, since they select the channels by consensus over 10 training runs and
-    score each criterion over 10 retrained runs. They remain limited to two networks, one data
-    split per task and one round of pruning.
+    Finding dead channels is a diagnostic step. Acting on it, by changing the activation function
+    or by pruning, is a separate and well-documented task (see
+    <a href="#related-work">Related work</a>), and our pruning experiments do not propose a new
+    pruning method. The maps of Section 03 are measured on a single set of weights per network,
+    from one training run, and on a finite dataset. The pruning experiments select the channels by
+    consensus over 10 training runs and score each criterion over 10 retrained runs, but remain
+    limited to two networks, one data split per task and one round of pruning. Moreover,
+    \(\tau^*\) is chosen on the validation split, which also serves to find the dead channels and
+    the best epoch, and among few thresholds. On CIFAR-10, the validation AUC drops significantly
+    at the next threshold, 10%, but on RSNA, 20% is the lowest threshold tested. The value found,
+    20% on both tasks, may therefore not hold for other networks or datasets.
   </p>
 
   <div class="callout">
     <span class="eyebrow" style="color:var(--accent-red)">Future work</span>
     <ul style="margin-left:1.2rem; line-height:1.8;">
       <li>
-        Cross-validation of dead-unit maps by retraining the network on multiple
-        train/test splits and recomputing activation maps on held-out data.
-      </li>
-      <li>
         A systematic comparison of initialization strategies, since initialization is
-        known to play a major role in the dying ReLU phenomenon
-        (Lu et al., 2020; Shin and Karniadakis, 2020).
+        known to play a major role in the dying ReLU phenomenon, as shown by Lu et al. (2020)
+        and Shin and Karniadakis (2020).
       </li>
       <li>
-        A theoretical study of why the layer that feeds the classifier is the most affected,
+        A study of why the layer that feeds the classifier is the most affected,
         <code>fc1</code> in SmallCNN and the output of the last block in ResNet-50.
       </li>
       <li>
-        An empirical test of the link between dead units at the penultimate FC layer
-        and the quality of MCD uncertainty estimates.
-      </li>
-      <li>
-        Pruning in several rounds, and removing channels so that layer widths stay regular,
-        for the reduction in weights to also reduce training time.
+        Thresholds between 3% and 20% on RSNA, to locate \(\tau^*\) more precisely.
       </li>
     </ul>
   </div>
@@ -987,13 +1066,14 @@
   <p>
     Our diagnostic package, <code>deadrelu</code>, provides a flexible, easy-to-use and
     computationally cheap visualization tool for the dying ReLU problem. It takes any PyTorch
-    model and its DataLoader, finds the ReLUs of the model, and maps their dead units in a single
-    pass over the data, as an interactive view such as Figures 1 and 2. It is designed to
+    model and its DataLoader, finds the ReLUs of the model, and maps their dead channels in a single
+    pass over the data, as an interactive view such as Figures 2 and 3. It is designed to
     accommodate complex state-of-the-art models with many layers, and is available on PyPI
     (<code>pip install deadrelu</code>). Users obtain actionable insight in very little time, and
     can decide on that basis which steps to take to improve the activation regime of their
     architecture, or which channels to prune.
   </p>
+
 
 </section>
 
@@ -1001,32 +1081,37 @@
     <section class="section" id="references">
       <h2>References</h2>
       <p style="font-size:0.9rem; line-height:1.9;">
-        Akaike, H. (1974). A new look at the statistical model identification. <em>IEEE Transactions on Automatic Control</em>, 19(6), 716–723. doi:10.1109/TAC.1974.1100705.<br><br>
+        Akaike, H. (1974). A new look at the statistical model identification. <em>IEEE Transactions on Automatic Control</em>, 19(6), 716-723. doi:10.1109/TAC.1974.1100705.<br><br>
+        Benyamina, L. and Jemelen, E. (2026). Where to drop: tuning Monte Carlo dropout for uncertainty calibration in image classification. <em>Workshop Towards Trustworthy Predictions: Theory and Applications of Calibration for Modern AI, International Conference on Artificial Intelligence and Statistics (AISTATS)</em>. https://openreview.net/forum?id=icfTOGnHz2.<br><br>
         Cai, Z., Huang, K. and Peng, C. (2021). Reborn mechanism: rethinking the negative phase information flow in convolutional neural network. arXiv:2106.07026.<br><br>
         Chen, Y., Partridge, G. J. W., Vazirabad, M., Ball, R. L., Trivedi, H. M., Kitamura, F. C., Frazer, H. M. L., Retson, T. A., Yao, L., Darker, I. T., Kelil, T., Mongan, J., Mann, R. M. and Moy, L. (2025). Performance of algorithms submitted in the 2023 RSNA Screening Mammography Breast Cancer Detection AI Challenge. <em>Radiology</em>, 316(2), e241447. doi:10.1148/radiol.241447.<br><br>
         Clevert, D.-A., Unterthiner, T. and Hochreiter, S. (2016). Fast and accurate deep network learning by exponential linear units (ELUs). <em>International Conference on Learning Representations (ICLR)</em>. arXiv:1511.07289.<br><br>
-        Dufort-Labbé, S., D'Oro, P., Nikishin, E., Rish, I., Bacon, P.-L., Pascanu, R. and Baratin, A. (2025). Maxwell's demon at work: efficient pruning by leveraging saturation of neurons. <em>Transactions on Machine Learning Research</em>. arXiv:2403.07688.<br><br>
+        Dufort-Labbé, S., D'Oro, P., Nikishin, E., Rish, I., Pascanu, R., Bacon, P.-L. and Baratin, A. (2025). Maxwell's demon at work: efficient pruning by leveraging saturation of neurons. <em>Transactions on Machine Learning Research</em>. arXiv:2403.07688.<br><br>
         Frankle, J. and Carbin, M. (2019). The lottery ticket hypothesis: finding sparse, trainable neural networks. <em>International Conference on Learning Representations (ICLR)</em>. arXiv:1803.03635.<br><br>
-        Glorot, X. and Bengio, Y. (2010). Understanding the difficulty of training deep feedforward neural networks. <em>Proceedings of the 13th International Conference on Artificial Intelligence and Statistics (AISTATS)</em>, 249–256.<br><br>
-        He, K., Zhang, X., Ren, S. and Sun, J. (2015). Delving deep into rectifiers: surpassing human-level performance on ImageNet classification. <em>IEEE International Conference on Computer Vision (ICCV)</em>, 1026–1034.<br><br>
-        He, K., Zhang, X., Ren, S. and Sun, J. (2016). Deep residual learning for image recognition. <em>IEEE Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 770–778. arXiv:1512.03385.<br><br>
-        He, Y. and Xiao, L. (2024). Structured pruning for deep convolutional neural networks: a survey. <em>IEEE Transactions on Pattern Analysis and Machine Intelligence</em>, 46(5), 2900–2919. doi:10.1109/TPAMI.2023.3334614. arXiv:2303.00566.<br><br>
-        Hoefler, T., Alistarh, D., Ben-Nun, T., Dryden, N. and Peste, A. (2021). Sparsity in deep learning: pruning and growth for efficient inference and training in neural networks. <em>Journal of Machine Learning Research</em>, 22(241), 1–124. arXiv:2102.00554.<br><br>
+        Glorot, X. and Bengio, Y. (2010). Understanding the difficulty of training deep feedforward neural networks. <em>Proceedings of the 13th International Conference on Artificial Intelligence and Statistics (AISTATS)</em>, 249-256.<br><br>
+        He, K., Zhang, X., Ren, S. and Sun, J. (2015). Delving deep into rectifiers: surpassing human-level performance on ImageNet classification. <em>IEEE International Conference on Computer Vision (ICCV)</em>, 1026-1034.<br><br>
+        He, K., Zhang, X., Ren, S. and Sun, J. (2016). Deep residual learning for image recognition. <em>IEEE Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 770-778. arXiv:1512.03385.<br><br>
+        He, Y. and Xiao, L. (2024). Structured pruning for deep convolutional neural networks: a survey. <em>IEEE Transactions on Pattern Analysis and Machine Intelligence</em>, 46(5), 2900-2919. doi:10.1109/TPAMI.2023.3334614. arXiv:2303.00566.<br><br>
+        Hoefler, T., Alistarh, D., Ben-Nun, T., Dryden, N. and Peste, A. (2021). Sparsity in deep learning: pruning and growth for efficient inference and training in neural networks. <em>Journal of Machine Learning Research</em>, 22(241), 1-124. arXiv:2102.00554.<br><br>
         Horuz, C. C., Kasenbacher, G., Higuchi, S., Kairat, S., Stoltz, J., Pesl, M., Moser, B. A., Linse, C., Martinetz, T. and Otte, S. (2025). The resurrection of the ReLU. arXiv:2505.22074.<br><br>
         Hu, H., Peng, R., Tai, Y.-W. and Tang, C.-K. (2016). Network trimming: a data-driven neuron pruning approach towards efficient deep architectures. arXiv:1607.03250.<br><br>
         Ioffe, S. and Szegedy, C. (2015). Batch normalization: accelerating deep network training by reducing internal covariate shift. <em>International Conference on Machine Learning (ICML)</em>.<br><br>
         Klambauer, G., Unterthiner, T., Mayr, A. and Hochreiter, S. (2017). Self-normalizing neural networks. <em>Advances in Neural Information Processing Systems 30 (NeurIPS)</em>.<br><br>
         Krizhevsky, A. (2009). Learning multiple layers of features from tiny images. Technical report, University of Toronto.<br><br>
-        Li, Y., Adamczewski, K., Li, W., Gu, S., Timofte, R. and Van Gool, L. (2022). Revisiting random channel pruning for neural network compression. <em>IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 191–201. doi:10.1109/CVPR52688.2022.00029. arXiv:2205.05676.<br><br>
-        Lu, L., Shin, Y., Su, Y. and Karniadakis, G. E. (2020). Dying ReLU and initialization: theory and numerical examples. <em>Communications in Computational Physics</em>, 28(5), 1671–1706. doi:10.4208/cicp.OA-2020-0165. arXiv:1903.06733.<br><br>
+        Li, H., Kadav, A., Durdanovic, I., Samet, H. and Graf, H. P. (2017). Pruning filters for efficient ConvNets. <em>International Conference on Learning Representations (ICLR)</em>. arXiv:1608.08710.<br><br>
+        Li, Y., Adamczewski, K., Li, W., Gu, S., Timofte, R. and Van Gool, L. (2022). Revisiting random channel pruning for neural network compression. <em>IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 191-201. doi:10.1109/CVPR52688.2022.00029. arXiv:2205.05676.<br><br>
+        Lu, L., Shin, Y., Su, Y. and Karniadakis, G. E. (2020). Dying ReLU and initialization: theory and numerical examples. <em>Communications in Computational Physics</em>, 28(5), 1671-1706. doi:10.4208/cicp.OA-2020-0165. arXiv:1903.06733.<br><br>
         Maas, A. L., Hannun, A. Y. and Ng, A. Y. (2013). Rectifier nonlinearities improve neural network acoustic models. <em>ICML Workshop on Deep Learning for Audio, Speech and Language Processing</em>.<br><br>
         Mishkin, D. and Matas, J. (2016). All you need is a good init. <em>International Conference on Learning Representations (ICLR)</em>.<br><br>
-        Mittal, D., Bhardwaj, S., Khapra, M. M. and Ravindran, B. (2018). Recovering from random pruning: on the plasticity of deep convolutional neural networks. <em>IEEE Winter Conference on Applications of Computer Vision (WACV)</em>, 848–857. arXiv:1801.10447.<br><br>
+        Mittal, D., Bhardwaj, S., Khapra, M. M. and Ravindran, B. (2018). Recovering from random pruning: on the plasticity of deep convolutional neural networks. <em>IEEE Winter Conference on Applications of Computer Vision (WACV)</em>, 848-857. doi:10.1109/WACV.2018.00098. arXiv:1801.10447.<br><br>
+        Nguyen, M. H., Do, Q. B., Pauwels, E. and Weiss, P. (2026). An analytic theory of convolutional neural network inverse problems solvers. <em>International Conference on Machine Learning (ICML)</em>. arXiv:2601.10334.<br><br>
         Ramachandran, P., Zoph, B. and Le, Q. V. (2017). Searching for activation functions. arXiv:1710.05941.<br><br>
         Saxe, A. M., McClelland, J. L. and Ganguli, S. (2014). Exact solutions to the nonlinear dynamics of learning in deep linear neural networks. <em>International Conference on Learning Representations (ICLR)</em>.<br><br>
-        Schwarz, G. (1978). Estimating the dimension of a model. <em>The Annals of Statistics</em>, 6(2), 461–464. doi:10.1214/aos/1176344136.<br><br>
-        Shin, Y. and Karniadakis, G. E. (2020). Trainability of ReLU networks and data-dependent initialization. <em>Journal of Machine Learning for Modeling and Computing</em>, 1(1), 39–74. arXiv:1907.09696.<br><br>
-        Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I. and Salakhutdinov, R. (2014). Dropout: a simple way to prevent neural networks from overfitting. <em>Journal of Machine Learning Research</em>, 15(1), 1929–1958.
+        Schwarz, G. (1978). Estimating the dimension of a model. <em>The Annals of Statistics</em>, 6(2), 461-464. doi:10.1214/aos/1176344136.<br><br>
+        Shin, Y. and Karniadakis, G. E. (2020). Trainability of ReLU networks and data-dependent initialization. <em>Journal of Machine Learning for Modeling and Computing</em>, 1(1), 39-74. arXiv:1907.09696.<br><br>
+        Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I. and Salakhutdinov, R. (2014). Dropout: a simple way to prevent neural networks from overfitting. <em>Journal of Machine Learning Research</em>, 15(1), 1929-1958.<br><br>
+        Varoquaux, G. (2018). Cross-validation failure: small sample sizes lead to large error bars. <em>NeuroImage</em>, 180, 68-77. doi:10.1016/j.neuroimage.2017.06.061.<br><br>
+        Wang, W., Dai, J., Chen, Z., Huang, Z., Li, Z., Zhu, X., Hu, X., Lu, T., Lu, L., Li, H., Wang, X. and Qiao, Y. (2023). InternImage: exploring large-scale vision foundation models with deformable convolutions. <em>IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 14408-14419. doi:10.1109/CVPR52729.2023.01385. arXiv:2211.05778.
       </p>
     </section>
 
@@ -1047,7 +1132,7 @@
     { title:"Monitor layers with hooks",
       text:"PyTorch forward hooks automatically capture layer outputs during data propagation. They provide access to internal activations without altering the model architecture." },
     { title:"Analyze activations",
-      text:"The captured activations are analyzed across the dataset. For each layer, neurons that produce no positive activation across all observed examples can be identified." },
+      text:"The captured activations are analyzed across the dataset. For each layer, neurons that produce no positive activation across observed examples can be identified." },
     { title:"Map analysis to architecture",
       text:"The activation insights are mapped directly onto the graphical representation of the architecture. Layers containing inactive neurons can thus be identified visually within the network." }
   ];
@@ -1110,7 +1195,12 @@
   function render(){
     buildSteps();
     descEl.textContent = steps[currentStep].text;
- 
+    draw(svg, currentStep);
+    renderLegendAndStats();
+  }
+
+  // draws the illustrative network into svg as it looks at the given step (also used for Figure 1)
+  function draw(svg, currentStep){
     const layers = layoutPositions(model.layers);
     svg.innerHTML = "";
  
@@ -1213,7 +1303,12 @@
       inLabel.textContent = "input";
       svg.appendChild(inLabel);
     }
- 
+  }
+
+  function renderLegendAndStats(){
+    const showColor = currentStep >= 2;
+    const showHooks = currentStep === 1;
+
     // legend
     legendEl.innerHTML = "";
     if(showColor){
@@ -1254,8 +1349,9 @@
       `;
     }    
   }
- 
+
   render();
+  draw(document.getElementById("nv-svg-intro"), 2);  // Figure 1: the network at step 3
 })();
 
 </script>
