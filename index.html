@@ -1,693 +1,338 @@
-  <!DOCTYPE html>
-<html lang="en">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Mapping Dead Neurons: Diagnostic Tool for Breast-Cancer Screening Networks</title>
-<meta name="description" content="A visual and explanatory analysis of dead neurons in neural networks applied to breast cancer screening.">
-<script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
-<!-- Google Fonts -->
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.11.9">
 
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+<meta name="author" content="Safa Agouram">
+<meta name="author" content="Julia Gambaraza">
+<meta name="author" content="Emilien Jemelen">
+
+<title>deadrelu: a simple tool to map dead ReLUs in deep networks</title>
 <style>
-  /* --- CSS RESET & VARIABLES --- */
-  :root {
-    --bg: #faf9f6;
-    --surface: #ffffff;
-    --text-primary: #1a1a1a;
-    --text-secondary: #555555;
-    --text-muted: #888888;
-    --accent-red: #d9383a;
-    --accent-red-bg: #fdf2f2;
-    --accent-blue: #0f62fe;
-    --border: #e2e2e0;
-    --border-subtle: #eeeeec;
-    
-    --font-serif: 'Newsreader', Georgia, serif;
-    --font-sans: 'Inter', -apple-system, sans-serif;
-    --font-mono: 'JetBrains Mono', monospace;
-    
-    --max-width: 1100px;
-    --content-width: 720px;
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
-    background-color: var(--bg);
-    color: var(--text-primary);
-    font-family: var(--font-sans);
-    line-height: 1.7;
-    font-size: 1.05rem;
-    -webkit-font-smoothing: antialiased;
-  }
-
-  a { color: var(--accent-blue); text-decoration: none; }
-  a:hover { text-decoration: underline; }
-
-  /* --- NAVBAR --- */
-  .topnav {
-    position: sticky;
-    top: 0;
-    background: rgba(250, 249, 246, 0.9);
-    backdrop-filter: blur(8px);
-    border-bottom: 1px solid var(--border);
-    z-index: 100;
-  }
-  .topnav-inner {
-    max-width: var(--max-width);
-    margin: 0 auto;
-    padding: 0.8rem 1.5rem;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 0.9rem;
-  }
-  .brand { font-weight: 600; color: var(--text-primary); text-decoration: none; }
-  .brand span { color: var(--accent-red); margin-right: 4px; }
-  .topnav-links { display: flex; list-style: none; gap: 1.2rem; }
-  .topnav-links a { color: var(--text-secondary); }
-  .topnav-links a:hover { color: var(--text-primary); }
-
-  /* --- HERO HEADER --- */
-  .hero {
-    max-width: var(--max-width);
-    margin: 4rem auto 3rem;
-    padding: 0 1.5rem;
-  }
-  .hero-meta-row {
-    display: flex;
-    gap: 0.75rem;
-    margin-bottom: 1.5rem;
-    flex-wrap: wrap;
-  }
-  .venue-badge {
-    font-size: 0.8rem;
-    font-weight: 600;
-    text-transform: uppercase;
-    letter-spacing: 0.05em;
-    padding: 0.25rem 0.6rem;
-    border-radius: 4px;
-    border: 1px solid var(--border);
-    background: var(--surface);
-    color: var(--text-secondary);
-  }
-  .venue-badge.highlight {
-    color: var(--accent-red);
-    background: var(--accent-red-bg);
-    border-color: rgba(217, 56, 58, 0.2);
-  }
-  .hero h1 {
-    font-family: var(--font-serif);
-    font-size: clamp(2.2rem, 4vw, 3.2rem);
-    font-weight: 600;
-    line-height: 1.25;
-    margin-bottom: 1.2rem;
-    letter-spacing: -0.01em;
-  }
-  .lede {
-    font-size: 1.1rem;
-    color: var(--text-secondary);
-    line-height: 1.6;
-    margin-bottom: 2.5rem;
-    max-width: 900px;
-  }
-
-  /* --- AUTHORS --- */
-  .authors {
-    display: flex;
-    gap: 2.5rem;
-    padding-top: 1.5rem;
-    border-top: 1px solid var(--border);
-    flex-wrap: wrap;
-  }
-  .author .name { font-weight: 600; font-size: 0.95rem; }
-  .author .affil { font-size: 0.825rem; color: var(--text-muted); }
-
-  .name-link {
-  text-decoration: none;
-  color: inherit;
-  cursor: pointer;
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
 }
-
-.name-link .name:hover {
-  text-decoration: underline;
-  color: inherit;
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
 }
-
-  /* --- MAIN LAYOUT (TOC + CONTENT) --- */
-  .layout {
-    max-width: var(--max-width);
-    margin: 0 auto;
-    padding: 0 1.5rem 5rem;
-    display: grid;
-    grid-template-columns: 220px 1fr;
-    gap: 4rem;
-  }
-
-  .toc {
-    position: sticky;
-    top: 5rem;
-    align-self: start;
-    font-size: 0.85rem;
-  }
-  .toc ol { list-style: none; }
-  .toc li { margin-bottom: 0.6rem; }
-  .toc a { color: var(--text-muted); text-decoration: none; }
-  .toc a:hover { color: var(--text-primary); }
-
-  /* --- CONTENT SECTIONS --- */
-  article { max-width: var(--content-width); }
-  .section { margin-bottom: 4rem; }
-  
-  .eyebrow {
-    font-family: var(--font-mono);
-    font-size: 0.8rem;
-    text-transform: uppercase;
-    color: var(--text-muted);
-    letter-spacing: 0.05em;
-    display: block;
-    margin-bottom: 0.5rem;
-  }
-
-  h2 {
-    font-family: var(--font-serif);
-    font-size: 1.8rem;
-    font-weight: 600;
-    margin-bottom: 1rem;
-    line-height: 1.3;
-  }
-
-  h3 {
-    font-size: 1.2rem;
-    font-weight: 600;
-    margin: 2rem 0 0.8rem;
-  }
-
-  p {
-    margin-bottom: 1.2rem;
-    color: var(--text-primary);
-    text-align: justify;
-  }
-  
-  .dropcap::first-letter {
-    font-family: var(--font-serif);
-    font-size: 3.2rem;
-    float: left;
-    line-height: 0.8;
-    margin-right: 0.5rem;
-    color: var(--text-primary);
-  }
-
-  /* --- CALLOUTS & STATS --- */
-  .callout {
-    background: var(--surface);
-    border-left: 3px solid var(--accent-red);
-    padding: 1.25rem 1.5rem;
-    margin: 2rem 0;
-    border-radius: 0 6px 6px 0;
-    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
-  }
-  .callout p { margin: 0; font-size: 0.95rem; }
-
-  .stat-row {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
-    gap: 1rem;
-    margin: 2rem 0;
-  }
-  .stat {
-    background: var(--surface);
-    padding: 1rem;
-    border-radius: 6px;
-    border: 1px solid var(--border);
-    text-align: center;
-  }
-  .stat .v { font-size: 1.8rem; font-weight: 700; font-family: var(--font-mono); }
-  .stat .v.red { color: var(--accent-red); }
-  .stat .l { font-size: 0.75rem; color: var(--text-muted); text-transform: uppercase; margin-top: 0.2rem; }
-
-  /* --- TABLES --- */
-  .data-table {
-    width: 100%;
-    border-collapse: collapse;
-    margin: 2rem 0;
-    font-size: 0.9rem;
-    background: var(--surface);
-    border-radius: 6px;
-    overflow: hidden;
-    border: 1px solid var(--border);
-  }
-  .data-table th, .data-table td {
-    padding: 0.75rem 1rem;
-    text-align: left;
-    border-bottom: 1px solid var(--border-subtle);
-  }
-  .data-table th { background: #f4f4f2; font-weight: 600; color: var(--text-secondary); }
-  .data-table td.num, .data-table th.num { text-align: right; }
-  .data-table tr.hi { background: var(--accent-red-bg); }
-  .data-table.compact { margin-bottom: 0.5rem; font-size: 0.82rem; }
-  .data-table.compact th, .data-table.compact td { padding: 0.45rem 0.6rem; }
-  code { font-family: var(--font-mono); font-size: 0.85em; background: #f0f0ee; padding: 0.15em 0.3em; border-radius: 3px; }
-
-  /* --- FIGURES --- */
-  figure { margin: 2rem 0; }
-  figcaption {
-    font-size: 0.85rem;
-    color: var(--text-muted);
-    text-align: center;
-    line-height: 1.5;
-    margin-top: 0.75rem;
-  }
-
-  /* Figures that escape the text column and centre on the viewport */
-  .figure-wide {
-    --gutter: 2rem;          /* clearance kept on the right edge of the window */
-    --overhang: 2.5rem;      /* how far the figure reaches left of the text column */
-    --article-left: calc(max(0px, (100vw - var(--max-width)) / 2) + 1.5rem + 220px + 4rem);
-    width: min(1240px, calc(100vw - var(--gutter) - var(--article-left) + var(--overhang)));
-    max-width: none;
-    margin: 2.5rem 0 2.5rem calc(0px - var(--overhang));
-  }
-  .figure-wide iframe { display: block; }
-
-  /* --- REPOSITORY BUTTON --- */
-  .contrib-list { margin: 0 0 1rem 1.2rem; }
-  .contrib-list li { margin-bottom: 0.6rem; }
-
-  .repo-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.85rem;
-    max-width: 100%;
-    margin: 0 0 0.5rem 1.2rem;
-    padding: 0.7rem 1.1rem;
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 8px;
-    color: var(--text-primary);
-    text-decoration: none;
-    box-shadow: 0 1px 2px rgba(0,0,0,0.03);
-    transition: border-color .15s ease, box-shadow .15s ease;
-  }
-  .repo-btn:hover {
-    text-decoration: none;
-    border-color: rgba(26,26,26,0.28);
-    box-shadow: 0 2px 10px rgba(0,0,0,0.06);
-  }
-  .repo-btn:focus-visible { outline: 2px solid var(--accent-blue); outline-offset: 3px; }
-  .repo-btn-mark { flex-shrink: 0; }
-  .repo-btn-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
-  .repo-btn-title { font-size: 0.92rem; font-weight: 600; }
-  .repo-btn-url {
-    font-family: var(--font-mono);
-    font-size: 0.72rem;
-    color: var(--text-muted);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .repo-btn-arrow {
-    margin-left: auto;
-    padding-left: 1.2rem;
-    color: var(--text-muted);
-    transition: transform .15s ease, color .15s ease;
-  }
-  .repo-btn:hover .repo-btn-arrow { transform: translateX(2px); color: var(--accent-red); }
-
-  /* Anchored headings clear the sticky navigation bar */
-  section[id], span[id] { scroll-margin-top: 5rem; }
-
-  /* --- FOOTER --- */
-  footer {
-    border-top: 1px solid var(--border);
-    background: var(--surface);
-    padding: 3rem 1.5rem;
-    font-size: 0.85rem;
-    color: var(--text-secondary);
-  }
-  .footer-grid {
-    max-width: var(--max-width);
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-    gap: 2rem;
-  }
-  .footer-grid h4 { margin-bottom: 0.5rem; color: var(--text-primary); font-size: 0.9rem; }
-
-  /* Responsive Mobile */
-  @media (max-width: 768px) {
-    .layout { grid-template-columns: 1fr; gap: 2rem; }
-    .toc { position: sticky; top: 0; z-index: 10; background: var(--bg); padding: 0.6rem 0; border-bottom: 1px solid var(--border); }
-    .toc ol { display: flex; flex-wrap: wrap; gap: 0.2rem 1rem; }
-    .toc li { margin-bottom: 0; }
-    .topnav-links { display: none; }
-    .figure-wide { --gutter: 1.5rem; --overhang: 0px; --article-left: 1.5rem; }
-    .repo-btn { margin-left: 0; }
-  }
-
-  /* --- NEURON VISUALIZATION — STEP 3 --- */
-  .nv-wrap, .nv-static{
-    --bg:#ffffff;
-    --bg-alt:#faf9f6;
-    --surface:#ffffff;
-    --surface-2:#f4f4f2;
-    --border:rgba(26,26,26,0.12);
-    --border-strong:rgba(26,26,26,0.22);
-    --text:#1a1a1a;
-    --text-secondary:#555555;
-    --text-muted:#888888;
-    --active:#198f7a;
-    --active-dim:#e5f4f0;
-    --dead:#d9383a;
-    --dead-dim:#fbe8e8;
-    --hook:#b07a00;
-    --font-mono:'IBM Plex Mono', monospace;
-    --font-sans:'Inter', sans-serif;
-  }
-  *{box-sizing:border-box;}
-  body{margin:0;}
-  .nv-wrap{
-    background:var(--bg-alt);
-    color:var(--text);
-    font-family:var(--font-sans);
-    padding:48px 24px 40px;
-    border-radius:16px;
-    max-width:960px;
-    margin:0 auto;
-  }
-  .nv-eyebrow{
-    font-family:var(--font-mono);
-    font-size:12px;
-    letter-spacing:0.06em;
-    color:var(--text-muted);
-    text-transform:uppercase;
-    margin:0 0 6px;
-  }
-  .nv-title{
-    font-size:22px;
-    font-weight:600;
-    margin:0 0 32px;
-    color:var(--text);
-  }
- 
-  /* Stepper */
-  .nv-steps{
-    display:grid;
-    grid-template-columns:repeat(4,1fr);
-    gap:10px;
-    margin-bottom:28px;
-  }
-  .nv-step-btn{
-    background:var(--surface);
-    border:0.5px solid var(--border);
-    border-radius:10px;
-    padding:14px 14px 12px;
-    text-align:left;
-    cursor:pointer;
-    color:var(--text-secondary);
-    font-family:var(--font-sans);
-    transition:border-color .15s ease, background .15s ease;
-  }
-  .nv-step-btn:hover{ border-color:var(--border-strong); }
-  .nv-step-btn.active{
-    background:var(--surface-2);
-    border-color:var(--active);
-  }
-  .nv-step-num{
-    font-family:var(--font-mono);
-    font-size:11px;
-    color:var(--text-muted);
-    display:block;
-    margin-bottom:6px;
-  }
-  .nv-step-btn.active .nv-step-num{ color:var(--active); }
-  .nv-step-label{
-    font-size:13px;
-    font-weight:500;
-    color:var(--text-secondary);
-    line-height:1.35;
-  }
-  .nv-step-btn.active .nv-step-label{ color:var(--text); }
- 
-  /* Description */
-  .nv-desc{
-    font-size:15px;
-    line-height:1.7;
-    color:var(--text-secondary);
-    max-width:640px;
-    margin:0 0 32px;
-    min-height:52px;
-  }
- 
-  /* Model toggle */
-  .nv-model-row{
-    display:flex;
-    align-items:center;
-    gap:14px;
-    margin-bottom:20px;
-    flex-wrap:wrap;
-  }
-  .nv-model-label{
-    font-family:var(--font-mono);
-    font-size:11px;
-    color:var(--text-muted);
-    text-transform:uppercase;
-    letter-spacing:0.05em;
-  }
-  .nv-model-toggle{
-    display:inline-flex;
-    background:var(--surface);
-    border:0.5px solid var(--border);
-    border-radius:9px;
-    padding:3px;
-    gap:2px;
-  }
-  .nv-model-btn{
-    background:transparent;
-    border:none;
-    color:var(--text-secondary);
-    font-family:var(--font-sans);
-    font-size:13px;
-    font-weight:500;
-    padding:8px 14px;
-    border-radius:7px;
-    cursor:pointer;
-    transition:background .15s ease, color .15s ease;
-  }
-  .nv-model-btn.active{
-    background:var(--surface-2);
-    color:var(--text);
-    box-shadow:inset 0 0 0 1px var(--border-strong);
-  }
- 
-  /* Diagram surface */
-  .nv-canvas{
-    background:var(--surface);
-    border:0.5px solid var(--border);
-    border-radius:12px;
-    padding:20px 16px 12px;
-    position:relative;
-  }
-  .nv-canvas svg{ display:block; width:100%; height:auto; }
- 
-  .nv-legend{
-    display:flex;
-    gap:20px;
-    padding:14px 4px 4px;
-    flex-wrap:wrap;
-  }
-  .nv-legend-item{
-    display:flex;
-    align-items:center;
-    gap:7px;
-    font-size:12px;
-    color:var(--text-secondary);
-  }
-  .nv-dot{ width:9px; height:9px; border-radius:50%; flex-shrink:0; }
- 
-  .nv-stats{
-    display:flex;
-    gap:12px;
-    margin-top:14px;
-    flex-wrap:wrap;
-  }
-  .nv-stat{
-    background:var(--surface-2);
-    border-radius:8px;
-    padding:10px 14px;
-    min-width:120px;
-  }
-  .nv-stat-num{
-    font-family:var(--font-mono);
-    font-size:20px;
-    font-weight:500;
-    color:var(--text);
-    display:block;
-  }
-  .nv-stat-num.dead{ color:var(--dead); }
-  .nv-stat-label{
-    font-size:11px;
-    color:var(--text-muted);
-  }
- 
-  .nv-neuron{ transition:fill .5s ease, opacity .5s ease; }
-  .nv-edge{ stroke:var(--border-strong); stroke-width:1; fill:none; }
- 
-  .nv-flow-dot{
-    animation:nv-flow 2.2s linear infinite;
-    opacity:0;
-  }
-  @keyframes nv-flow{
-    0%{ opacity:0; }
-    5%{ opacity:1; }
-    92%{ opacity:1; }
-    100%{ opacity:0; }
-  }
-  .nv-hook-line{
-    stroke:var(--hook);
-    stroke-width:1;
-    stroke-dasharray:3 3;
-    opacity:0;
-    transition:opacity .4s ease;
-  }
-  .nv-hook-line.show{ opacity:0.8; }
-  .nv-hook-tag{
-    opacity:0;
-    transition:opacity .4s ease;
-  }
-  .nv-hook-tag.show{ opacity:1; }
- 
-  @media (prefers-reduced-motion: reduce){
-    .nv-flow-dot{ animation:none; opacity:0.6; }
-  }
- 
-  @media (max-width:640px){
-    .nv-steps{ grid-template-columns:repeat(2,1fr); }
-    .nv-title{ font-size:19px; }
-  }
-
-  @keyframes nv-blink{0%,100%{opacity:1;}50%{opacity:0.25;}}
-.nv-blink{animation:nv-blink 1s ease-in-out infinite;}
-
-.nv-topstats{
-  display:none;
-  gap:12px;
-  margin-bottom:14px;
-  flex-wrap:wrap;
+/* CSS for citations */
+div.csl-bib-body { }
+div.csl-entry {
+  clear: both;
 }
-.nv-topstats.show{ display:flex; }
-.nv-topstats .nv-stat{
-  background:var(--surface-2);
-  border-radius:8px;
-  padding:8px 12px;
-  min-width:100px;
+.hanging-indent div.csl-entry {
+  margin-left:2em;
+  text-indent:-2em;
 }
-  .nv-example-label{
-  font-family:var(--font-mono);
-  font-size:12px;
-  text-transform:uppercase;
-  letter-spacing:0.05em;
-  color:var(--text-muted);
-  margin:16px 0 0;
+div.csl-left-margin {
+  min-width:2em;
+  float:left;
 }
+div.csl-right-inline {
+  margin-left:2em;
+  padding-left:1em;
+}
+div.csl-indent {
+  margin-left: 2em;
+}</style>
 
-</style>
+
+<script src="index_files/libs/clipboard/clipboard.min.js"></script>
+<script src="index_files/libs/quarto-html/quarto.js" type="module"></script>
+<script src="index_files/libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="index_files/libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
+<script src="index_files/libs/quarto-html/popper.min.js"></script>
+<script src="index_files/libs/quarto-html/tippy.umd.min.js"></script>
+<script src="index_files/libs/quarto-html/anchor.min.js"></script>
+<link href="index_files/libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="index_files/libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="index_files/libs/bootstrap/bootstrap.min.js"></script>
+<link href="index_files/libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="index_files/libs/bootstrap/bootstrap-960f9613c32485111ad48bb0f090ef20.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="styles.css">
 </head>
-<body>
 
-<header class="hero" id="top">
-  <h1>Mapping Dead Neurons After ReLU</h1>
-  <p class="lede">Convolutional neural networks (CNN) have become widely used for image analysis, including medical imaging applications. However, despite their strong predictive performance, visualizing precisely which parts of these vast architectures actually serve to predict remains a challenging task.</p>
+<body class="quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
+
+<div id="quarto-content" class="page-columns page-rows-contents page-layout-article">
+<div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+  <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#sec-introduction" id="toc-sec-introduction" class="nav-link active" data-scroll-target="#sec-introduction"><span class="header-section-number">1</span> Why examine dead ReLUs?</a>
+  <ul class="collapse">
+  <li><a href="#context" id="toc-context" class="nav-link" data-scroll-target="#context">Context</a></li>
+  <li><a href="#related-work" id="toc-related-work" class="nav-link" data-scroll-target="#related-work">Related work</a></li>
+  <li><a href="#our-contributions" id="toc-our-contributions" class="nav-link" data-scroll-target="#our-contributions">Our contributions</a></li>
+  </ul></li>
+  <li><a href="#sec-method" id="toc-sec-method" class="nav-link" data-scroll-target="#sec-method"><span class="header-section-number">2</span> A generalist mapping tool for dead ReLUs</a>
+  <ul class="collapse">
+  <li><a href="#from-activation-to-visualization" id="toc-from-activation-to-visualization" class="nav-link" data-scroll-target="#from-activation-to-visualization">From activation to visualization</a></li>
+  </ul></li>
+  <li><a href="#sec-visualization" id="toc-sec-visualization" class="nav-link" data-scroll-target="#sec-visualization"><span class="header-section-number">3</span> Visualization use cases</a>
+  <ul class="collapse">
+  <li><a href="#case-smallcnn" id="toc-case-smallcnn" class="nav-link" data-scroll-target="#case-smallcnn">Cat vs.&nbsp;dog classification with SmallCNN</a></li>
+  <li><a href="#case-rsna" id="toc-case-rsna" class="nav-link" data-scroll-target="#case-rsna">Breast cancer detection with ResNet-50</a></li>
+  </ul></li>
+  <li><a href="#sec-pruning" id="toc-sec-pruning" class="nav-link" data-scroll-target="#sec-pruning"><span class="header-section-number">4</span> Pruning use cases</a>
+  <ul class="collapse">
+  <li><a href="#protocol" id="toc-protocol" class="nav-link" data-scroll-target="#protocol">Protocol</a></li>
+  <li><a href="#pruning-results-cat-vs.-dog-classification-with-smallcnn" id="toc-pruning-results-cat-vs.-dog-classification-with-smallcnn" class="nav-link" data-scroll-target="#pruning-results-cat-vs.-dog-classification-with-smallcnn">Pruning results: cat vs.&nbsp;dog classification with SmallCNN</a></li>
+  <li><a href="#pruning-results-breast-cancer-detection-with-resnet-50" id="toc-pruning-results-breast-cancer-detection-with-resnet-50" class="nav-link" data-scroll-target="#pruning-results-breast-cancer-detection-with-resnet-50">Pruning results: breast cancer detection with ResNet-50</a></li>
+  <li><a href="#training-time-and-memory" id="toc-training-time-and-memory" class="nav-link" data-scroll-target="#training-time-and-memory">Training time and memory</a></li>
+  </ul></li>
+  <li><a href="#sec-conclusion" id="toc-sec-conclusion" class="nav-link" data-scroll-target="#sec-conclusion"><span class="header-section-number">5</span> Concluding remarks</a></li>
+  <li><a href="#references" id="toc-references" class="nav-link" data-scroll-target="#references">References</a></li>
+  </ul>
+</nav>
+</div>
+<main class="content page-columns page-full" id="quarto-document-content" tabindex="-1">
+
+<header id="title-block-header" class="quarto-title-block default">
+<div class="quarto-title">
+<h1 class="title">deadrelu: a simple tool to map dead ReLUs in deep networks</h1>
+<p class="subtitle lead">Convolutional neural networks (CNN) have become widely used for image analysis, including medical imaging applications. However, despite their strong predictive performance, it is still difficult to visualize precisely which parts of these vast architectures actually serve to predict.</p>
+</div>
+
+
+<div class="quarto-title-meta-author">
+  <div class="quarto-title-meta-heading">Authors</div>
+  <div class="quarto-title-meta-heading">Affiliations</div>
+  
+    <div class="quarto-title-meta-contents">
+    <p class="author">Safa Agouram </p>
+  </div>
+  <div class="quarto-title-meta-contents">
+        <p class="affiliation">
+            ENSIIE
+          </p>
+      </div>
+    <div class="quarto-title-meta-contents">
+    <p class="author">Julia Gambaraza </p>
+  </div>
+  <div class="quarto-title-meta-contents">
+        <p class="affiliation">
+            ESPCI
+          </p>
+      </div>
+    <div class="quarto-title-meta-contents">
+    <p class="author">Emilien Jemelen <a href="mailto:name.surname@inria.fr" class="quarto-title-author-email"><i class="bi bi-envelope"></i></a> </p>
+  </div>
+  <div class="quarto-title-meta-contents">
+        <p class="affiliation">
+            INRIA
+          </p>
+      </div>
+  </div>
+
+<div class="quarto-title-meta">
+
+      
+  
+    
+  </div>
+  
+
+
 </header>
 
-<div class="layout">
-  <nav class="toc">
-    <ol>
-      <li><a href="#introduction">01. Why examine dead ReLUs?</a></li>
-      <li><a href="#method">02. A generalist mapping tool</a></li>
-      <li><a href="#visualization">03. Visualization use cases</a></li>
-      <li><a href="#pruning">04. Pruning use cases</a></li>
-      <li><a href="#conclusion">05. Concluding remarks</a></li>
-      <li><a href="#references">06. References</a></li>
-    </ol>
-  </nav>
-  
-  <article id="main">
 
-  <section class="section" id="introduction">
-
-
-  <h2>01. Why examine dead ReLUs?</h2>
-  <span class="eyebrow">Context</span>
-    <p>
-  CNNs are heavily over-parameterized: the number of trainable weights routinely exceeds the number of training samples, which gives them a strong tendency to memorize. For instance, in imaging inverse problems, Nguyen et al. (2026) show that trained CNNs closely match the best estimator among the functions that are local and translation equivariant, as CNNs are, and that this estimator builds its output as a patchwork of patches of the training images. In deep learning (DL), a common remedy to limit memorization is more data: for the empirical risk minimizer (ERM) to generalize, that is, for its true risk under the underlying distribution \(\mathbb{P}\) to stay close to the empirical risk it was trained to minimize, one roughly needs a training set drawn from \(\mathbb{P}\) large enough for the two to coincide. In medical imaging, that remedy is very often out of reach: ground-truth labels require expert annotation and, for endpoints such as biopsy-confirmed malignancy, are both expensive and technically difficult to obtain. In neuroimaging, for example, Varoquaux (2018) reports that, across 642 studies that train a predictive model, the median number of samples is 89.</p>
-
-    <p>When the sample size cannot be increased, an alternative is to limit the memorization capacity of the network by making it more parsimonious, that is, by reducing its number of parameters to what the task actually requires, without harming its performance. Parsimony is a long-standing topic in classical statistics, with criteria such as the Akaike Information Criterion (AIC) (Akaike, 1974) and the Bayesian Information Criterion (BIC) (Schwarz, 1978). A CNN is a parametric function, so making it more parsimonious means reducing its number of parameters while keeping the same performance. Which parameters are removed matters: in this work, we show that removing channels at random can drastically lower the performance of the retrained network. Identifying the parts of a CNN that play no role in the task, for instance the channels whose ReLU output never leaves zero, is therefore one concrete route to a more parsimonious model: these channels carry weights that are trained but never used (Figure 1), and could in principle be removed without loss of performance.</p>
-
-    <figure class="nv-static">
+<div class="callout callout-style-simple callout-important callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Under Review
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>This paper is <a href="https://www.journalovi.org/under-review.html">under review</a> on the experimental track of the <a href="https://www.journalovi.org/">Journal of Visualization and Interaction</a>. See the <a href="https://github.com/journalovi/2026-deadrelu/issues">reviewing process</a>.</p>
+</div>
+</div>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="true" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Abstract
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse show">
+<div class="callout-body-container callout-body">
+<section id="introduction" class="level6">
+<h6 class="anchored" data-anchor-id="introduction">Introduction</h6>
+<p>Convolutional neural networks (CNNs) are heavily over-parameterized. In medical imaging, where labeled data for fine-tuning are scarce, making them more parsimonious is one way to limit memorization. Channels whose ReLU output never leaves zero, the signature of the dying ReLU problem, carry trained weights that take no part in the prediction. Many methods correct dead ReLUs but, to our knowledge, no simple tool shows where they lie in a given network.</p>
+</section>
+<section id="implementation" class="level6">
+<h6 class="anchored" data-anchor-id="implementation">Implementation</h6>
+<p>We present <code>deadrelu</code>, a Python package that takes a PyTorch model and a DataLoader, captures the ReLU activations with forward hooks in a single pass over the data, finds the channels whose output is zero on at least a share <span class="math inline">\(\tau\)</span> of the images, and maps them onto an interactive view of the architecture.</p>
+</section>
+<section id="demonstration" class="level6">
+<h6 class="anchored" data-anchor-id="demonstration">Demonstration</h6>
+<p>We map the dead channels of a small CNN for cat vs.&nbsp;dog classification (CIFAR-10) and of a ResNet-50 for breast cancer detection (RSNA screening mammograms). In both, they concentrate in the layers that feed the classifier. Pruning the channels dead at <span class="math inline">\(\tau = 20\%\)</span> and retraining removes 37% and 35% of the weights without a significant drop in AUC, while pruning as many random channels does significantly worse.</p>
+</section>
+<section id="conclusion" class="level6">
+<h6 class="anchored" data-anchor-id="conclusion">Conclusion</h6>
+<p>Mapping dead channels is a cheap diagnostic step: it points to channels that the pruning literature would also remove. Acting on it is a separate task, documented in the existing literature.</p>
+</section>
+<section id="materials" class="level6">
+<h6 class="anchored" data-anchor-id="materials">Materials</h6>
+<p>The package is available on PyPI (<code>pip install deadrelu</code>). Its code and all the experiments are at <a href="https://github.com/EmilienJemelen/deadrelu" class="uri">https://github.com/EmilienJemelen/deadrelu</a>.</p>
+</section>
+</div>
+</div>
+</div>
+<div class="callout callout-style-simple callout-note no-icon callout-titled">
+<div class="callout-header d-flex align-content-center collapsed" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Note</span>Materials, Authorship, AI Use, License, Conflicts
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<section id="research-materials" class="level6">
+<h6 class="anchored" data-anchor-id="research-materials">Research materials</h6>
+<p>The <code>deadrelu</code> package is available on PyPI (<code>pip install deadrelu</code>). Its source code, and the code of all the experiments of this article, are available at <a href="https://github.com/EmilienJemelen/deadrelu" class="uri">https://github.com/EmilienJemelen/deadrelu</a>. CIFAR-10 is publicly available <span class="citation" data-cites="krizhevsky2009">(<a href="#ref-krizhevsky2009" role="doc-biblioref">Krizhevsky 2009</a>)</span>. The RSNA Screening Mammography Breast Cancer Detection dataset <span class="citation" data-cites="chen2025">(<a href="#ref-chen2025" role="doc-biblioref">Chen et al. 2025</a>)</span> is available from the RSNA, under a license that does not allow its images to be redistributed.</p>
+</section>
+<section id="authorship" class="level6">
+<h6 class="anchored" data-anchor-id="authorship">Authorship</h6>
+<p>Safa Agouram (ENSIIE), Julia Gambaraza (ESPCI) and Emilien Jemelen (INRIA). Corresponding author: Emilien Jemelen, <a href="mailto:name.surname@inria.fr">name.surname@inria.fr</a>.</p>
+<p>Contributions: Safa Agouram worked on the code package and drafted, with the help of Julia Gambaraza, a first release of the PyPI package and the article, under the guidance of Emilien Jemelen. Emilien Jemelen then refined the code repository, added the pruning experiments and wrote the final version of the article.</p>
+<p>CRediT roles:</p>
+<ul>
+<li>Safa Agouram: Software, Investigation, Writing - original draft.</li>
+<li>Julia Gambaraza: Software, Investigation.</li>
+<li>Emilien Jemelen: Supervision, Software, Investigation, Writing - review &amp; editing.</li>
+</ul>
+</section>
+<section id="ai-use" class="level6">
+<h6 class="anchored" data-anchor-id="ai-use">AI use</h6>
+<p>AI was used to review the code written by the authors, then to improve it where its recommendations were sound, and mostly to improve the interactive visualizations of the <code>deadrelu</code> package and fix their bugs. The first draft of the article was written entirely by the authors. The pruning experiments were then coded with AI assistance, and all of this code was carefully reviewed. The article was finalized with AI assistance, mostly to improve the English and the figures. The authors carefully reviewed the article before submission and take full responsibility for its scientific content.</p>
+</section>
+<section id="license" class="level6">
+<h6 class="anchored" data-anchor-id="license">License</h6>
+<p>This work is licensed under a <a href="https://creativecommons.org/licenses/by/4.0/">Creative Commons Attribution 4.0 International License</a>.</p>
+<p>© 2026 Copyright held by the owner/author(s).</p>
+</section>
+<section id="conflicts-of-interest" class="level6">
+<h6 class="anchored" data-anchor-id="conflicts-of-interest">Conflicts of interest</h6>
+<p>The authors declare that there are no competing interests.</p>
+</section>
+</div>
+</div>
+</div>
+<section id="sec-introduction" class="level2" data-number="1">
+<h2 data-number="1" class="anchored" data-anchor-id="sec-introduction"><span class="header-section-number">1</span> Why examine dead ReLUs?</h2>
+<section id="context" class="level3">
+<h3 class="anchored" data-anchor-id="context">Context</h3>
+<p>CNNs are heavily over-parameterized: the number of trainable weights routinely exceeds the number of training samples, which gives them a strong tendency to memorize. For instance, in imaging inverse problems, <span class="citation" data-cites="nguyen2026">Nguyen et al. (<a href="#ref-nguyen2026" role="doc-biblioref">2026</a>)</span> show that trained CNNs closely match the best local and translation-equivariant estimator, and that this estimator assembles its output from patches of the training images. In deep learning (DL), a common remedy to limit memorization is more data: for the empirical risk minimizer (ERM) to generalize, that is, for its true risk under the underlying distribution <span class="math inline">\(\mathbb{P}\)</span> to stay close to the empirical risk it was trained to minimize, one roughly needs a training set drawn from <span class="math inline">\(\mathbb{P}\)</span> large enough for the two to coincide. In medical imaging, that remedy is very often out of reach: ground-truth labels require expert annotation and, for endpoints such as biopsy-confirmed malignancy, are both expensive and technically difficult to obtain. In neuroimaging, for example, <span class="citation" data-cites="varoquaux2018">Varoquaux (<a href="#ref-varoquaux2018" role="doc-biblioref">2018</a>)</span> reports that, across 642 studies that train a predictive model, the median number of samples is 89.</p>
+<p>When the sample size cannot be increased, an alternative is to limit the memorization capacity of the network by making it more parsimonious, that is, by reducing its number of parameters to what the task actually requires, without harming its performance. Parsimony is a long-standing topic in classical statistics, with criteria such as the Akaike Information Criterion (AIC) <span class="citation" data-cites="akaike1974">(<a href="#ref-akaike1974" role="doc-biblioref">Akaike 1974</a>)</span> and the Bayesian Information Criterion (BIC) <span class="citation" data-cites="schwarz1978">(<a href="#ref-schwarz1978" role="doc-biblioref">Schwarz 1978</a>)</span>. A CNN is a parametric function, so making it more parsimonious means reducing its number of parameters while keeping the same performance. Which parameters are removed matters: in this work, we show that removing channels at random can drastically lower the performance of the retrained network. Identifying the parts of a CNN that play no role in the task, for instance the channels whose ReLU output never leaves zero, is therefore one concrete route to a more parsimonious model: these channels carry weights that are trained but never used (<a href="#fig-dying" class="quarto-xref">Figure&nbsp;1</a>), and could in principle be removed without loss of performance.</p>
+<div id="fig-dying" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-dying-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<div class="nv-static">
       <div class="nv-canvas">
-        <svg id="nv-svg-intro" viewBox="0 0 900 300" role="img" aria-label="Illustrative network in which some neurons are dead"></svg>
+        <svg id="nv-svg-intro" viewbox="0 0 900 300" role="img" aria-label="Illustrative network in which some neurons are dead"></svg>
         <div class="nv-legend">
           <div class="nv-legend-item"><span class="nv-dot" style="background:var(--active)"></span>Active neuron</div>
           <div class="nv-legend-item"><span class="nv-dot" style="background:var(--dead)"></span>Dead neuron</div>
         </div>
       </div>
-      <figcaption>
-        Figure 1. The dying ReLU problem on an illustrative network. The dead neurons (red) output zero for every input of the dataset: the directly incoming and outgoing weights take no part in the prediction.
-      </figcaption>
-    </figure>
-
-  <span class="eyebrow" id="related-work">Related work</span>
-    <p>
-      Channels whose ReLU output never leaves zero are the signature of the dying ReLU problem. Work on this problem falls into two groups: works that study the phenomenon, and works that correct it. In the first group, Lu et al. (2020) prove that, with the symmetric initializations in common use, the probability that a ReLU network is born dead, that is, already a constant function at initialization, tends to one as depth grows.</p>
-
-    <p>The second group falls into three broad families, following the taxonomy proposed by Lu et al. (2020). The first modifies the architecture, and in particular the activation function. Leaky ReLU (Maas et al., 2013), ELU (Clevert et al., 2016), SELU (Klambauer et al., 2017) and Swish, an activation function found by automated search (Ramachandran et al., 2017), all preserve some gradient on the negative side, although their benefit varies across tasks and datasets, and they typically require a parameter to be tuned (Lu et al., 2020). The second inserts extra operations into the training loop, such as batch normalization (Ioffe and Szegedy, 2015) or dropout (Srivastava et al., 2014), at the cost of additional computation per iteration. The third leaves both the architecture and the training procedure untouched and changes only how weights and biases are initialized, as in Glorot and Bengio (2010), Saxe et al. (2014), He et al. (2015) and Mishkin and Matas (2016). In this third family, the randomized asymmetric initialization (RAI) of Lu et al. (2020) draws, in each neuron, one randomly chosen weight or the bias from a positive distribution instead of a centered one. Since the inputs of a hidden layer are outputs of ReLUs, hence non-negative, a neuron whose weights and bias are all negative is dead: RAI rules this case out, and lowers an upper bound on the probability that the network is born dead, compared with symmetric initializations such as that of He et al. (2015). Other methods act during training. Cai et al. (2021) pass the negative part of the input of the ReLU through a parallel trainable branch, so that the negative inputs, which a dead unit discards, still reach the next layer. Horuz et al. (2025) keep the ReLU in the forward pass, but replace its zero gradient on the negative side by a non-zero surrogate (SUGAR), so that dead units keep receiving updates.</p>
-
-    <p>The second group also includes pruning methods, which remove parts of a trained network to make it smaller, and can thus remove its dead channels. They score its channels to decide which to remove. The average percentage of zeros (APoZ) of Hu et al. (2016) is the share of the outputs of a channel that are zero after the ReLU, over the images of a validation set and the positions of the channel. Hu et al. (2016) prune the channels of highest APoZ, then retrain the network. Li et al. (2017) prune instead, in each layer, the filters of smallest L1 norm, that is, of smallest sum of absolute weights. Random pruning is a strong baseline: after fine-tuning, filters pruned at random in each layer perform on par with more elaborate criteria (Mittal et al., 2018). Li et al. (2022) draw at random the share of channels to prune in each layer, under a budget of computation, prune in each layer the channels of smallest norm, and keep the best of 100 such draws, which compares well with more elaborate methods. All these methods prune a trained network, which is then retrained or fine-tuned. Dufort-Labbé et al. (2025) instead prune during training: they remove the neurons that die as training proceeds, and encourage their death with noise injection and regularization.</p>
-
-    <p>What all of these approaches presuppose is that one already knows where in the network the problem is. The literature thus offers many ways to correct dead ReLUs and to prune channels, but, to the best of our knowledge, no simple tool that checks the ReLU activations of any model on any dataset: one that shows which parts of an architecture never activate over a full pass on the data, where the dying ReLU occurs in a given network, and how much of the network it affects. Such a map, provided by the <code>deadrelu</code> package, is our main contribution.</p>
-
-    <p>To show how it can be used, we also use it to prune the channels it marks as dead in two networks, and measure the effect on their parsimony. These pruning experiments are a demonstration of the tool, not a new pruning method. In the same spirit as the AIC (Akaike, 1974), we compare networks on two axes, the number of parameters and the performance on the task: a network is more parsimonious than another if it performs as well with fewer parameters. <a href="#pruning">Section 04</a> makes this definition precise.
-    </p>
-
-    <span class="eyebrow">Our contributions</span>
-    <ul class="contrib-list">
-      <li>Given a PyTorch model and a PyTorch DataLoader, a <strong>user-friendly</strong> tool that maps and visualizes dead ReLU units across every sample in the loader. It is available on PyPI:
-        <a href="https://pypi.org/project/deadrelu/" target="_blank" rel="noopener"><img src="https://img.shields.io/pypi/v/deadrelu?logo=pypi&amp;logoColor=white&amp;label=PyPI" alt="deadrelu on PyPI" style="height:20px; vertical-align:middle;"></a>
-        <code>pip install deadrelu</code></li>
-      <li><strong>Case studies</strong> in supervised learning: cat vs. dog classification on CIFAR-10 (Krizhevsky, 2009) with a small CNN, and detection of malignant patterns in screening mammograms of the RSNA challenge (Chen et al., 2025) with ResNet-50 (He et al., 2016). For each network, we map the dead channels with our tool. The complete implementation is available on our GitHub repository (see below).</li>
-      <li><strong>Pruning experiments</strong>: as a demonstration of the tool, we simply remove the dead channels it finds, retrain each network 10 times, and measure the effect on performance and parsimony. We compare with the baseline (full) network, and with four pruning criteria from the literature. All the experiments are on GitHub:</li>
-    </ul>
-
+</div>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-dying-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;1: The dying ReLU problem on an illustrative network. The dead neurons (red) output zero for every input of the dataset: the directly incoming and outgoing weights take no part in the prediction.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="related-work" class="level3">
+<h3 class="anchored" data-anchor-id="related-work">Related work</h3>
+<p>Channels whose ReLU output never leaves zero are the signature of the dying ReLU problem, to which deep networks are prone: <span class="citation" data-cites="lu2020">Lu et al. (<a href="#ref-lu2020" role="doc-biblioref">2020</a>)</span> prove that, with the symmetric initializations in common use, the probability that a ReLU network is born dead, that is, already a constant function at initialization, tends to one as depth grows.</p>
+<p>Many methods aim to prevent dead ReLUs or to reactivate them. Following the taxonomy proposed by <span class="citation" data-cites="lu2020">Lu et al. (<a href="#ref-lu2020" role="doc-biblioref">2020</a>)</span>, they fall into three broad families. The first modifies the architecture, and in particular the activation function. Leaky ReLU <span class="citation" data-cites="maas2013">(<a href="#ref-maas2013" role="doc-biblioref">Maas et al. 2013</a>)</span>, ELU <span class="citation" data-cites="clevert2016">(<a href="#ref-clevert2016" role="doc-biblioref">Clevert et al. 2016</a>)</span>, SELU <span class="citation" data-cites="klambauer2017">(<a href="#ref-klambauer2017" role="doc-biblioref">Klambauer et al. 2017</a>)</span> and Swish, an activation function found by automated search <span class="citation" data-cites="ramachandran2017">(<a href="#ref-ramachandran2017" role="doc-biblioref">Ramachandran et al. 2017</a>)</span>, all preserve some gradient on the negative side, although their benefit varies across tasks and datasets, and they typically require a parameter to be tuned <span class="citation" data-cites="lu2020">(<a href="#ref-lu2020" role="doc-biblioref">Lu et al. 2020</a>)</span>. The second inserts extra operations into the training loop to reactivate dead ReLUs, such as batch normalization <span class="citation" data-cites="ioffe2015">(<a href="#ref-ioffe2015" role="doc-biblioref">Ioffe and Szegedy 2015</a>)</span> or dropout <span class="citation" data-cites="srivastava2014">(<a href="#ref-srivastava2014" role="doc-biblioref">Srivastava et al. 2014</a>)</span>, at the cost of additional computation. The third leaves both the architecture and the training procedure untouched and changes only how weights and biases are initialized, as in <span class="citation" data-cites="glorot2010">Glorot and Bengio (<a href="#ref-glorot2010" role="doc-biblioref">2010</a>)</span>, <span class="citation" data-cites="saxe2014">Saxe et al. (<a href="#ref-saxe2014" role="doc-biblioref">2014</a>)</span>, <span class="citation" data-cites="he2015">He et al. (<a href="#ref-he2015" role="doc-biblioref">2015</a>)</span> and <span class="citation" data-cites="mishkin2016">Mishkin and Matas (<a href="#ref-mishkin2016" role="doc-biblioref">2016</a>)</span>. In this third family, the randomized asymmetric initialization (RAI) of <span class="citation" data-cites="lu2020">Lu et al. (<a href="#ref-lu2020" role="doc-biblioref">2020</a>)</span> draws, in each neuron, one randomly chosen weight or the bias from a positive distribution instead of a centered one. Since the inputs of a hidden layer are outputs of ReLUs, hence non-negative, a neuron whose weights and bias are all negative is dead: RAI rules this case out, and lowers an upper bound on the probability that the network is born dead, compared with symmetric initializations such as that of <span class="citation" data-cites="he2015">He et al. (<a href="#ref-he2015" role="doc-biblioref">2015</a>)</span>. Other methods act during training. <span class="citation" data-cites="cai2021">Cai et al. (<a href="#ref-cai2021" role="doc-biblioref">2021</a>)</span> pass the negative part of the input of the ReLU through a parallel trainable branch, so that the negative inputs, which a dead unit discards, still reach the next layer. <span class="citation" data-cites="horuz2025">Horuz et al. (<a href="#ref-horuz2025" role="doc-biblioref">2025</a>)</span> keep the ReLU in the forward pass, but replace its zero gradient on the negative side by a non-zero surrogate (SUGAR), so that dead units keep receiving updates.</p>
+<p>Dead channels can also be removed rather than reactivated. Pruning methods remove parts of a trained network to make it smaller, and can thus remove its dead channels. They score its channels to decide which to remove. The average percentage of zeros (APoZ) of <span class="citation" data-cites="hu2016">Hu et al. (<a href="#ref-hu2016" role="doc-biblioref">2016</a>)</span> is the share of the outputs of a channel that are zero after the ReLU, over the images of a validation set and the positions of the channel. <span class="citation" data-cites="hu2016">Hu et al. (<a href="#ref-hu2016" role="doc-biblioref">2016</a>)</span> prune the channels of highest APoZ, then retrain the network. <span class="citation" data-cites="li2017">Li et al. (<a href="#ref-li2017" role="doc-biblioref">2017</a>)</span> prune instead, in each layer, the filters of smallest L1 norm, that is, of smallest sum of absolute weights. Random pruning is a strong baseline: after fine-tuning, filters pruned at random in each layer perform on par with more elaborate criteria <span class="citation" data-cites="mittal2018">(<a href="#ref-mittal2018" role="doc-biblioref">Mittal et al. 2018</a>)</span>. <span class="citation" data-cites="li2022">Li et al. (<a href="#ref-li2022" role="doc-biblioref">2022</a>)</span> draw at random the share of channels to prune in each layer, under a budget of computation, prune in each layer the channels of smallest norm, and keep the best of 100 such draws, which compares well with more elaborate methods. All these methods prune a trained network, which is then retrained or fine-tuned. <span class="citation" data-cites="dufortlabbe2025">Dufort-Labbé et al. (<a href="#ref-dufortlabbe2025" role="doc-biblioref">2025</a>)</span> instead prune during training: they remove the neurons that die as training proceeds, and encourage their death with noise injection and regularization.</p>
+<p>What all of these approaches presuppose is that one already knows where in the network the problem is. The literature thus offers many ways to correct dead ReLUs and to prune channels, but, to the best of our knowledge, no simple tool that checks the ReLU activations of any model on any dataset: one that shows which parts of an architecture never activate over a full pass on the data, where the dying ReLU occurs in a given network, and how much of the network it affects. Such a map, provided by the <code>deadrelu</code> package, is our main contribution.</p>
+<p>To show how it can be used, we also use it to prune the channels it marks as dead in two networks, and measure the effect on their parsimony. These pruning experiments are a demonstration of the tool, rather than a novel pruning method. In the same spirit as the AIC <span class="citation" data-cites="akaike1974">(<a href="#ref-akaike1974" role="doc-biblioref">Akaike 1974</a>)</span>, we compare networks on two axes, the number of parameters and the performance on the task: a network is more parsimonious than another if it performs as well with fewer parameters. <a href="#sec-pruning" class="quarto-xref">Section&nbsp;4</a> makes this definition precise.</p>
+</section>
+<section id="our-contributions" class="level3">
+<h3 class="anchored" data-anchor-id="our-contributions">Our contributions</h3>
+<ul>
+<li>Given a PyTorch model and a PyTorch DataLoader, a <strong>user-friendly</strong> tool that maps and visualizes dead ReLU units across every sample in the loader. It is available on PyPI: <a href="https://pypi.org/project/deadrelu/" target="_blank" rel="noopener"><img src="https://img.shields.io/pypi/v/deadrelu?logo=pypi&amp;logoColor=white&amp;label=PyPI" alt="deadrelu on PyPI" style="height:20px; vertical-align:middle;"></a> <code>pip install deadrelu</code></li>
+<li><strong>Case studies</strong> in supervised learning: cat vs.&nbsp;dog classification on CIFAR-10 <span class="citation" data-cites="krizhevsky2009">(<a href="#ref-krizhevsky2009" role="doc-biblioref">Krizhevsky 2009</a>)</span> with a small CNN, and detection of malignant patterns in screening mammograms of the RSNA challenge <span class="citation" data-cites="chen2025">(<a href="#ref-chen2025" role="doc-biblioref">Chen et al. 2025</a>)</span> with ResNet-50 <span class="citation" data-cites="he2016">(<a href="#ref-he2016" role="doc-biblioref">He et al. 2016</a>)</span>. For each network, we map the dead channels with our tool. The complete implementation is available on our GitHub repository (see below).</li>
+<li><strong>Pruning experiments</strong>: as a demonstration of the tool, we simply remove the dead channels it finds, retrain each network 10 times, and measure the effect on performance and parsimony. We compare with the baseline (full) network, and with four pruning criteria from the literature. All the experiments are on GitHub:</li>
+</ul>
     <a class="repo-btn" href="https://github.com/EmilienJemelen/deadrelu" target="_blank" rel="noopener">
-      <svg class="repo-btn-mark" width="20" height="20" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
-        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+      <svg class="repo-btn-mark" width="20" height="20" viewbox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 2-.27c.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"></path>
       </svg>
       <span class="repo-btn-text">
         <span class="repo-btn-title">GitHub repository</span>
         <span class="repo-btn-url">github.com/EmilienJemelen/deadrelu</span>
       </span>
-      <span class="repo-btn-arrow" aria-hidden="true">&rarr;</span>
+      <span class="repo-btn-arrow" aria-hidden="true">→</span>
     </a>
-
-    </section>
-
-    <section class="section" id="method">
-      <h2>02. A generalist mapping tool for dead ReLUs</h2>
-      <span class="eyebrow">From activation to visualization</span>
-      <p>
-        To analyze the internal behavior of a network, data is propagated through the model.
-        Forward hooks then retrieve the activations of the layers under study.
-        These are screened for channels that produce no positive activation
-        across the observed examples, and the result is mapped onto a visual representation of the architecture.
-      </p>
-
+</section>
+</section>
+<section id="sec-method" class="level2" data-number="2">
+<h2 data-number="2" class="anchored" data-anchor-id="sec-method"><span class="header-section-number">2</span> A generalist mapping tool for dead ReLUs</h2>
+<section id="from-activation-to-visualization" class="level3">
+<h3 class="anchored">From activation to visualization</h3>
+<p>To analyze the internal behavior of a network, data is propagated through the model. Forward hooks then retrieve the activations of the layers under study. These are screened for channels that produce no positive activation across the observed examples, and the result is mapped onto a visual representation of the architecture.</p>
 <div class="nv-wrap">
-  <h2 class="nv-title">Building the visualization() function</h2>
+  <h2 class="nv-title anchored" data-anchor-id="from-activation-to-visualization">Building the visualization() function</h2>
  
   <div class="nv-steps" id="nv-steps"></div>
   <p class="nv-desc" id="nv-desc"></p>
@@ -699,7 +344,7 @@
   <div class="nv-topstats" id="nv-topstats"></div>
  
   <div class="nv-canvas">
-    <svg id="nv-svg" viewBox="0 0 900 300" role="img" aria-label="Neural network diagram"></svg>
+    <svg id="nv-svg" viewbox="0 0 900 300" role="img" aria-label="Neural network diagram"></svg>
     <div class="nv-legend" id="nv-legend"></div>
   </div>
   
@@ -707,183 +352,161 @@
  
   <div class="nv-stats" id="nv-stats"></div>
 </div>
-
-      <p>
-        Step 3 above is the core of the method: a channel whose ReLU output is zero on at least a
-        share \(\tau\) of the images of the dataset is what we call a <strong>dead channel</strong>.
-        The threshold \(\tau\) is set by the user (by default, \(\tau = 100\%\)).
-        We now state this criterion formally.
-      </p>
-
-<div class="callout">
-  <span class="eyebrow" style="color:var(--accent-red)">
-    Dead channel criterion
-  </span>
-
-  <p>
-    Let \(a_{c,p}^{(k)}(x)\) denote the post-ReLU activation of channel \(c\) of layer \(k\) at spatial
-    position \(p\), for an input image \(x\) of the dataset \(\mathcal{D}\). Channel \(c\) is
-    <em>silent</em> on image \(x\) if this activation is non-positive at every position \(p\). The
-    channel is <em>dead at threshold</em> \(\tau\) if it is silent on at least a share \(\tau\) of the images:
-  </p>
-
-  <p style="text-align:center; font-size:1.2rem; margin:1.5rem 0;">
-    \[
-    d_c^{(k)}(\tau)
-    =
-    \mathbf{1}\!\left(
-    \frac{1}{|\mathcal{D}|}\sum_{x \in \mathcal{D}}
-    \mathbf{1}\!\left(\forall p,\; a_{c,p}^{(k)}(x)\le 0\right)
-    \ge \tau
-    \right)
-    \tag{1}
-    \]
-  </p>
-
-  <p>
-    where \(\mathbf{1}(\cdot)\) denotes the indicator function. With \(\tau = 100\%\), a channel is dead
-    if it is silent on every image. A lower \(\tau\) relaxes the criterion: with \(\tau = 20\%\), a
-    channel is dead if it is silent on at least one image in five. Since a silent channel is zero at every position, a channel dead
-    at threshold \(\tau\) has an APoZ (Hu et al., 2016) of at least \(\tau\). In the package, \(\tau\) is the argument
-    <code>channel_perc</code> of the function <code>visualization()</code>, given as a fraction (0.2 for 20%).
-  </p>
+<p>Step 3 above is the core of the method: a channel whose ReLU output is zero on at least a share <span class="math inline">\(\tau\)</span> of the images of the dataset is what we call a <strong>dead channel</strong>. In a convolutional layer, a channel gathers the neurons that apply the same filter at every position of the image, and it is zero on an image when all of them are (in a fully connected layer, a channel is a single neuron). The threshold <span class="math inline">\(\tau\)</span> is set by the user (by default, <span class="math inline">\(\tau = 100\%\)</span>). We now state this criterion formally.</p>
+<div class="callout callout-style-simple callout-important no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
 </div>
-
-    </section>
-
-<section class="section" id="visualization">
-  <h2>03. Visualization use cases</h2>
-
-  <h3 id="case-smallcnn">Cat vs. dog classification with SmallCNN</h3>
-  <p>
-    As an initial validation of our visualization tool, we applied our method to a lightweight CNN (SmallCNN). The architecture consists of two convolutional layers, each followed by a ReLU activation function and a max-pooling operation, and two fully connected layers, the first of which is followed by a ReLU activation. The network was trained on a binary classification task derived from the CIFAR-10 dataset (cat vs. dog) for 10 epochs (Figure 2).
-  </p>
-
-  <figure>
-    <img src="cifar_examples.png" alt="Six cat images and six dog images from the CIFAR-10 test set" style="width:75%; display:block; margin:0 auto; image-rendering:pixelated;">
-    <figcaption>
-      Figure 2. Cat vs. dog classification: six cats (top) and six dogs (bottom) from the CIFAR-10 test set (Krizhevsky, 2009), at their native resolution of 32 × 32 pixels.
-    </figcaption>
-  </figure>
-
-  <p>
-    The weights at the end of training, with a test accuracy of 69.0%, were used for the visualization experiments. Figure 3 maps the dead channels over the 2,000 test images, at \(\tau = 100\%\).
-  </p>
-
-  <figure>
-    <iframe
-        src="smallcnn_cifar10.html"
-        style="width: 100%; height: 820px; border: 1px solid var(--border); border-radius: 8px;"
-        title="Interactive map of the dead channels of SmallCNN on CIFAR-10"
-        loading="lazy">
-    </iframe>
-    <figcaption>
-      Figure 3. Interactive map of the dead channels of SmallCNN over the CIFAR-10 test images (cats and dogs), at \(\tau = 100\%\). This map is the output of a single call to the function <code>visualization()</code> of the <code>deadrelu</code> package, shown as is. Each layer is automatically colored by its share of dead channels, from light to dark red, or in green if it has none. The bars above the graph give this share for each layer (click one to find the layer).
-    </figcaption>
-  </figure>
-
-  <p>Visualization results: at \(\tau = 100\%\), dead channels are rare overall, 13 of the 116 channels of the three ReLU layers (11.2%), and located in a single layer. No dead channel was found in the convolutional layers. Every dead channel lies in fc1, the penultimate layer, where 13 of 64 channels (20.3%) never activate. The last layer, fc2, is not followed by a ReLU and is not measured. In terms of trainable weights, the 13 channels account for their 13 × (512 + 1) incoming weights and their 13 × 2 outgoing weights, that is, 6,695 of the 44,214 trainable weights (15.1%). This first case already shows that dead channels are not evenly distributed across a network, a question we now examine at a larger scale with ResNet-50.</p>
-
-  <h3 id="case-rsna">Breast cancer detection with ResNet-50</h3>
-  <p>
-    The visualization tool was applied to a ResNet-50 (He et al., 2016) trained to detect cancer in the screening mammograms of the RSNA Screening Mammography Breast Cancer Detection challenge (Chen et al., 2025).
-  </p>
-
-  <figure>
-    <img src="mammo_examples.jpg" alt="Two mammograms: a normal breast on the left, a breast with cancer on the right" style="width:60%; display:block; margin:0 auto;">
-    <figcaption>
-      Figure 4. Breast cancer detection: a normal mammogram (left) and a mammogram with cancer (right). These public-domain images, courtesy of the US National Cancer Institute (via Wikimedia Commons), illustrate the task: they are not from the RSNA dataset, whose license does not allow its images to be redistributed.
-    </figcaption>
-  </figure>
-
-  <p>
-    The 54,706 images of its public training set, from 11,913 patients, are split by patient into training, validation and test sets (60%, 20% and 20% of the patients), with about 2.1% of images with cancer in each set. The network starts from ImageNet weights and is fine-tuned for 10 epochs on 256 × 256 images, with a binary cross-entropy in which the positive images are weighted so that both classes weigh equally. The weights of the lowest validation loss are kept, with a test AUC of 0.694. This AUC is modest, partly because the images are downsampled to 256 × 256 pixels, while the patterns to detect, breast tumors, are small: the aim here is to map and understand the dead channels, not to develop a state-of-the-art model. The map is computed over the 10,882 test images. At \(\tau = 100\%\), only 66 of the 22,720 channels (0.3%) are dead, that is, silent on all of them. Figure 5 shows the channels dead at \(\tau = 20\%\), that is, silent on at least one test image in five. This is the threshold selected in <a href="#pruning">Section 04</a>, the lowest tested at which removing the dead channels does not lower the validation AUC significantly.
-  </p>
-
-  <figure class="figure-wide">
-    <iframe
-        src="resnet50_rsna.html"
-        style="width: 90%; height: 820px; border: 1px solid var(--border); border-radius: 8px;"
-        title="Interactive map of the dead channels of ResNet-50 on RSNA"
-        loading="lazy"
-        allowfullscreen
-        allow="fullscreen">
-    </iframe>
-    <figcaption>
-      Figure 5. Interactive map of the dead channels of ResNet-50 over the RSNA test images, at \(\tau = 20\%\), output by <code>visualization()</code> as Figure 3, with the same colors and controls. For readability, <code>deadrelu</code> draws a large model as side-by-side columns of whole blocks: here, one column per stage of ResNet-50, from layer1 on the left to layer4 on the right.
-    </figcaption>
-  </figure>
-
-  <p>Visualization results: at \(\tau = 20\%\), 4,799 of the 22,720 channels (21.1%) are dead, and they carry 28.5% of the weights. ResNet-50 is a sequence of four stages, named layer1 to layer4 in its PyTorch implementation, of 3, 4, 6 and 3 residual blocks, each stage working at half the spatial resolution of the previous one. 38 of the 49 measured layers have at least one dead channel, but the phenomenon is concentrated in the last stage (layer4), which holds 4,681 of the dead channels (97.5%) and where half of the channels are dead (50.8%). In the first three stages, at most 1.9% of the channels of a stage are dead. Within the last stage, the share of dead channels at the output of each block grows with depth: 27.1%, 75.1% and 96.4%. The output of the last block, which feeds the classifier through average pooling, is the most affected layer, as fc1 is in SmallCNN: 1,975 of its 2,048 channels are dead at \(\tau = 20\%\).</p>
-
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Dead channel criterion
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>Let <span class="math inline">\(a_{c,p}^{(k)}(x)\)</span> denote the post-ReLU activation of channel <span class="math inline">\(c\)</span> of layer <span class="math inline">\(k\)</span> at spatial position <span class="math inline">\(p\)</span>, for an input image <span class="math inline">\(x\)</span> of the dataset <span class="math inline">\(\mathcal{D}\)</span>. Channel <span class="math inline">\(c\)</span> is <em>silent</em> on image <span class="math inline">\(x\)</span> if this activation is non-positive at every position <span class="math inline">\(p\)</span>. The channel is <em>dead at threshold</em> <span class="math inline">\(\tau\)</span> if it is silent on at least a share <span class="math inline">\(\tau\)</span> of the images:</p>
+<p><span id="eq-dead"><span class="math display">\[
+d_c^{(k)}(\tau)
+=
+\mathbf{1}\!\left(
+\frac{1}{|\mathcal{D}|}\sum_{x \in \mathcal{D}}
+\mathbf{1}\!\left(\forall p,\; a_{c,p}^{(k)}(x)\le 0\right)
+\ge \tau
+\right)
+\tag{1}\]</span></span></p>
+<p>where <span class="math inline">\(\mathbf{1}(\cdot)\)</span> denotes the indicator function. With <span class="math inline">\(\tau = 100\%\)</span>, a channel is dead if it is silent on every image. A lower <span class="math inline">\(\tau\)</span> relaxes the criterion: with <span class="math inline">\(\tau = 20\%\)</span>, a channel is dead if it is silent on at least one image in five. Since a silent channel is zero at every position, a channel dead at threshold <span class="math inline">\(\tau\)</span> has an APoZ <span class="citation" data-cites="hu2016">(<a href="#ref-hu2016" role="doc-biblioref">Hu et al. 2016</a>)</span> of at least <span class="math inline">\(\tau\)</span>. In the package, <span class="math inline">\(\tau\)</span> is the argument <code>channel_perc</code> of the function <code>visualization()</code>, given as a fraction (0.2 for 20%).</p>
+</div>
+</div>
 </section>
-
-    <section class="section" id="pruning">
-      <h2>04. Pruning use cases</h2>
-
-      <p>
-        We now assess the effect of pruning the dead channels, with two questions. Does the pruned network reach the same test performance with fewer parameters, that is, is it more parsimonious? Does removing the dead channels do better than removing random channels, or the channels chosen by the pruning criteria of the literature?
-      </p>
-
-      <span class="eyebrow">Protocol</span>
-      <p>
-        Each task has three splits (Table 1). The training split is used to train the networks. The validation split is used to find the dead channels, the best epoch of each run and the threshold \(\tau^*\). The test split is used only to report performance, so that none of these choices depends on it.
-      </p>
-
-      <table class="data-table compact">
-        <thead>
-          <tr><th>Task</th><th class="num">Training</th><th class="num">Validation</th><th class="num">Test</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Cat vs. dog classification (CIFAR-10)</td><td class="num">8,000</td><td class="num">2,000</td><td class="num">2,000</td></tr>
-          <tr><td>Breast cancer detection (RSNA)</td><td class="num">32,842</td><td class="num">10,982</td><td class="num">10,882</td></tr>
-        </tbody>
-      </table>
-      <p style="font-size:0.85rem; color:var(--text-secondary); text-align:left;">
-        Table 1. Number of images in each split.
-      </p>
-
-      <p>
-        Figure 6 summarizes the protocol. For each task, a baseline network is first trained 10 times, with seeds 0 to 9. SmallCNN is trained for 60 epochs, always from the same initial weights. ResNet-50 is trained for 20 epochs, from ImageNet weights. Channel \(c\) of layer \(k\) is then pruned at threshold \(\tau\) if it is dead at this threshold on the validation images in at least 5 of the 10 baseline runs:
-      </p>
-
-      <p style="text-align:center; font-size:1.2rem; margin:1.5rem 0;">
-        \[
-        \pi_c^{(k)}(\tau)
-        =
-        \mathbf{1}\!\left(
-        \frac{1}{R}\sum_{r=1}^{R} d_c^{(k)}(\tau;\theta_r)
-        \ge \frac{1}{2}
-        \right)
-        \tag{2}
-        \]
-      </p>
-
-      <p>
-        where \(d_c^{(k)}(\tau;\theta_r)\) is the dead channel criterion (1), computed on the validation images with the weights \(\theta_r\) of baseline run \(r\), and \(R = 10\). Thus \(\pi_c^{(k)}(\tau)\) equals 1 if channel \(c\) of layer \(k\) is pruned at threshold \(\tau\), and 0 otherwise. We call the channels with \(\pi_c^{(k)}(\tau) = 1\) the dead channels (ours). The network is then retrained with the same 10 seeds, its pruned channels set to zero at the output of their ReLU at every forward pass. This computes the same function as the network without these channels and without the weights that no longer affect the output, which we count as removed. Each run keeps its weights of lowest validation loss, from which its validation and test AUC are measured.
-      </p>
-
-      <figure>
-        <svg viewBox="0 0 780 290" role="img" aria-label="Protocol of the pruning experiments, in six steps" style="width:100%; height:auto; display:block;" font-family="Inter, -apple-system, sans-serif">
+</section>
+<section id="sec-visualization" class="level2 page-columns page-full" data-number="3">
+<h2 data-number="3" class="anchored" data-anchor-id="sec-visualization"><span class="header-section-number">3</span> Visualization use cases</h2>
+<section id="case-smallcnn" class="level3">
+<h3 class="anchored" data-anchor-id="case-smallcnn">Cat vs.&nbsp;dog classification with SmallCNN</h3>
+<p>As an initial validation of our visualization tool, we applied our method to a lightweight CNN (SmallCNN). The architecture consists of two convolutional layers, each followed by a ReLU activation function and a max-pooling operation, and two fully connected layers, the first of which is followed by a ReLU activation. The network was trained on a binary classification task derived from the CIFAR-10 dataset (cat vs.&nbsp;dog) for 10 epochs (<a href="#fig-cifar-examples" class="quarto-xref">Figure&nbsp;2</a>).</p>
+<div id="fig-cifar-examples" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Six cat images and six dog images from the CIFAR-10 test set" data-fig-align="center" style="image-rendering:pixelated;">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-cifar-examples-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="images/cifar_examples.png" class="img-fluid quarto-figure quarto-figure-center figure-img" style="image-rendering:pixelated;;width:75.0%" alt="Six cat images and six dog images from the CIFAR-10 test set">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-cifar-examples-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;2: Cat vs.&nbsp;dog classification: six cats (top) and six dogs (bottom) from the CIFAR-10 test set <span class="citation" data-cites="krizhevsky2009">(<a href="#ref-krizhevsky2009" role="doc-biblioref">Krizhevsky 2009</a>)</span>, at their native resolution of 32 × 32 pixels.
+</figcaption>
+</figure>
+</div>
+<p>The weights at the end of training, with a test accuracy of 69.0%, were used for the visualization experiments. <a href="#fig-smallcnn-map" class="quarto-xref">Figure&nbsp;3</a> maps the dead channels over the 2,000 test images, at <span class="math inline">\(\tau = 100\%\)</span>.</p>
+<div id="fig-smallcnn-map" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-smallcnn-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<iframe src="smallcnn_cifar10.html" style="width: 100%; height: 820px; border: 1px solid #e2e2e0; border-radius: 8px;" title="Interactive map of the dead channels of SmallCNN on CIFAR-10" loading="lazy">
+</iframe>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-smallcnn-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;3: Interactive map of the dead channels of SmallCNN over the CIFAR-10 test images (cats and dogs), at <span class="math inline">\(\tau = 100\%\)</span>. This map is the output of a single call to the function <code>visualization()</code> of the <code>deadrelu</code> package, shown as is. Each layer is automatically colored by its share of dead channels, from light to dark red, or in green if it has none. The bars above the graph give this share for each layer (click one to find the layer).
+</figcaption>
+</figure>
+</div>
+<p>Visualization results: at <span class="math inline">\(\tau = 100\%\)</span>, dead channels are rare overall, 13 of the 116 channels of the three ReLU layers (11.2%), and located in a single layer. No dead channel was found in the convolutional layers. Every dead channel lies in fc1, the penultimate layer, where 13 of 64 channels (20.3%) never activate. The last layer, fc2, is not followed by a ReLU and is not measured. In terms of trainable weights, the 13 channels account for their 13 × (512 + 1) incoming weights and their 13 × 2 outgoing weights, that is, 6,695 of the 44,214 trainable weights (15.1%). This first case already shows that dead channels are not evenly distributed across a network, a question we now examine at a larger scale with ResNet-50.</p>
+</section>
+<section id="case-rsna" class="level3 page-columns page-full">
+<h3 class="anchored" data-anchor-id="case-rsna">Breast cancer detection with ResNet-50</h3>
+<p>The visualization tool was applied to a ResNet-50 <span class="citation" data-cites="he2016">(<a href="#ref-he2016" role="doc-biblioref">He et al. 2016</a>)</span> trained to detect cancer in the screening mammograms of the RSNA Screening Mammography Breast Cancer Detection challenge <span class="citation" data-cites="chen2025">(<a href="#ref-chen2025" role="doc-biblioref">Chen et al. 2025</a>)</span>.</p>
+<div id="fig-mammo" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Two mammograms: a normal breast on the left, a breast with cancer on the right" data-fig-align="center">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-mammo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="images/mammo_examples.jpg" class="img-fluid quarto-figure quarto-figure-center figure-img" style="width:60.0%" alt="Two mammograms: a normal breast on the left, a breast with cancer on the right">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-mammo-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;4: Breast cancer detection: a normal mammogram (left) and a mammogram with cancer (right). These public-domain images, courtesy of the US National Cancer Institute (via Wikimedia Commons), illustrate the task: they are not from the RSNA dataset, whose license does not allow its images to be redistributed.
+</figcaption>
+</figure>
+</div>
+<p>The 54,706 images of its public training set, from 11,913 patients, are split by patient into training, validation and test sets (60%, 20% and 20% of the patients), with about 2.1% of images with cancer in each set. The network starts from ImageNet weights and is fine-tuned for 10 epochs on 256 × 256 images, with a binary cross-entropy in which the positive images are weighted so that both classes weigh equally. The weights of the lowest validation loss are kept, with a test AUC of 0.694. This AUC is modest, partly because the images are downsampled to 256 × 256 pixels, while the patterns to detect (breast tumors) are small: the aim here is to map and understand the dead channels, not to develop a state-of-the-art model. The map is computed over the 10,882 test images. At <span class="math inline">\(\tau = 100\%\)</span>, only 66 of the 22,720 channels (0.3%) are dead, that is, silent on all of them. <a href="#fig-rsna-map" class="quarto-xref">Figure&nbsp;5</a> shows the channels dead at <span class="math inline">\(\tau = 20\%\)</span>, that is, silent on at least one test image in five. This is the threshold selected in <a href="#sec-pruning" class="quarto-xref">Section&nbsp;4</a>, the lowest tested at which removing the dead channels does not lower the validation AUC significantly.</p>
+<div id="fig-rsna-map" class="column-page-left quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-rsna-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<iframe src="resnet50_rsna.html" style="width: 100%; height: 820px; border: 1px solid #e2e2e0; border-radius: 8px;" title="Interactive map of the dead channels of ResNet-50 on RSNA" loading="lazy" allowfullscreen="" allow="fullscreen">
+</iframe>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-rsna-map-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;5: Interactive map of the dead channels of ResNet-50 over the RSNA test images, at <span class="math inline">\(\tau = 20\%\)</span>, output by <code>visualization()</code> as <a href="#fig-smallcnn-map" class="quarto-xref">Figure&nbsp;3</a>, with the same colors and controls. For readability, <code>deadrelu</code> draws a large model as side-by-side columns of whole blocks: here, one column per stage of ResNet-50, from layer1 on the left to layer4 on the right.
+</figcaption>
+</figure>
+</div>
+<p>Visualization results: at <span class="math inline">\(\tau = 20\%\)</span>, 4,799 of the 22,720 channels (21.1%) are dead, and they carry 28.5% of the weights. ResNet-50 is a sequence of four stages, named layer1 to layer4 in its PyTorch implementation, of 3, 4, 6 and 3 residual blocks, each stage working at half the spatial resolution of the previous one. 38 of the 49 measured layers have at least one dead channel, but the phenomenon is concentrated in the last stage (layer4), which holds 4,681 of the dead channels (97.5%) and where half of the channels are dead (50.8%). In the first three stages, at most 1.9% of the channels of a stage are dead. Within the last stage, the share of dead channels at the output of each block grows with depth: 27.1%, 75.1% and 96.4%. The output of the last block, which feeds the classifier through average pooling, is the most affected layer, as fc1 is in SmallCNN: 1,975 of its 2,048 channels are dead at <span class="math inline">\(\tau = 20\%\)</span>.</p>
+</section>
+</section>
+<section id="sec-pruning" class="level2" data-number="4">
+<h2 data-number="4" class="anchored" data-anchor-id="sec-pruning"><span class="header-section-number">4</span> Pruning use cases</h2>
+<p>We now assess the effect of pruning the dead channels, with two questions. Does the pruned network reach the same test performance with fewer parameters, that is, is it more parsimonious? Does removing the dead channels do better than removing random channels, or the channels chosen by the pruning criteria of the literature?</p>
+<section id="protocol" class="level3">
+<h3 class="anchored" data-anchor-id="protocol">Protocol</h3>
+<p>Each task has three splits (<a href="#tbl-splits" class="quarto-xref">Table&nbsp;1</a>). The training split is used to train the networks. The validation split is used to find the dead channels, the best epoch of each run and the threshold <span class="math inline">\(\tau^*\)</span>. The test split is used only to report performance, so that none of these choices depends on it.</p>
+<div id="tbl-splits" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<div aria-describedby="tbl-splits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="table">
+<thead>
+<tr class="header">
+<th style="text-align: left;">Task</th>
+<th style="text-align: right;">Training</th>
+<th style="text-align: right;">Validation</th>
+<th style="text-align: right;">Test</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Cat vs.&nbsp;dog classification (CIFAR-10)</td>
+<td style="text-align: right;">8,000</td>
+<td style="text-align: right;">2,000</td>
+<td style="text-align: right;">2,000</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Breast cancer detection (RSNA)</td>
+<td style="text-align: right;">32,842</td>
+<td style="text-align: right;">10,982</td>
+<td style="text-align: right;">10,882</td>
+</tr>
+</tbody>
+</table>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-tbl" id="tbl-splits-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;1: Number of images in each split.
+</figcaption>
+</figure>
+</div>
+<p><a href="#fig-protocol" class="quarto-xref">Figure&nbsp;6</a> summarizes the protocol. For each task, a baseline network is first trained 10 times, with seeds 0 to 9. SmallCNN is trained for 60 epochs, always from the same initial weights. ResNet-50 is trained for 20 epochs, from ImageNet weights. Channel <span class="math inline">\(c\)</span> of layer <span class="math inline">\(k\)</span> is then pruned at threshold <span class="math inline">\(\tau\)</span> if it is dead at this threshold on the validation images in at least 5 of the 10 baseline runs:</p>
+<p><span id="eq-consensus"><span class="math display">\[
+\pi_c^{(k)}(\tau)
+=
+\mathbf{1}\!\left(
+\frac{1}{R}\sum_{r=1}^{R} d_c^{(k)}(\tau;\theta_r)
+\ge \frac{1}{2}
+\right)
+\tag{2}\]</span></span></p>
+<p>where <span class="math inline">\(d_c^{(k)}(\tau;\theta_r)\)</span> is the dead channel criterion (<a href="#eq-dead" class="quarto-xref">1</a>), computed on the validation images with the weights <span class="math inline">\(\theta_r\)</span> of baseline run <span class="math inline">\(r\)</span>, and <span class="math inline">\(R = 10\)</span>. Thus <span class="math inline">\(\pi_c^{(k)}(\tau)\)</span> equals 1 if channel <span class="math inline">\(c\)</span> of layer <span class="math inline">\(k\)</span> is pruned at threshold <span class="math inline">\(\tau\)</span>, and 0 otherwise. We call the channels with <span class="math inline">\(\pi_c^{(k)}(\tau) = 1\)</span> the dead channels (ours). The network is then retrained with the same 10 seeds, its pruned channels set to zero at the output of their ReLU at every forward pass. This computes the same function as the network without these channels and without the weights that no longer affect the output, which we count as removed. Each run keeps its weights of lowest validation loss, from which its validation and test AUC are measured.</p>
+<div id="fig-protocol" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-protocol-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+        <svg viewbox="0 0 780 290" role="img" aria-label="Protocol of the pruning experiments, in six steps" style="width:100%; height:auto; display:block;" font-family="Inter, -apple-system, sans-serif">
           <defs>
-            <marker id="pf-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-              <path d="M0,0 L10,5 L0,10 z" fill="#888888"/>
+            <marker id="pf-arrow" viewbox="0 0 10 10" refx="9" refy="5" markerwidth="7" markerheight="7" orient="auto-start-reverse">
+              <path d="M0,0 L10,5 L0,10 z" fill="#888888"></path>
             </marker>
           </defs>
           <g fill="none" stroke="#888888" stroke-width="1.5" marker-end="url(#pf-arrow)">
-            <line x1="240" y1="60" x2="268" y2="60"/>
-            <line x1="510" y1="60" x2="538" y2="60"/>
-            <polyline points="660,110 660,140 120,140 120,178"/>
-            <line x1="240" y1="230" x2="268" y2="230"/>
-            <line x1="510" y1="230" x2="538" y2="230"/>
+            <line x1="240" y1="60" x2="268" y2="60"></line>
+            <line x1="510" y1="60" x2="538" y2="60"></line>
+            <polyline points="660,110 660,140 120,140 120,178"></polyline>
+            <line x1="240" y1="230" x2="268" y2="230"></line>
+            <line x1="510" y1="230" x2="538" y2="230"></line>
           </g>
           <g stroke-width="1.2">
-            <rect x="1" y="10" width="239" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"/>
-            <rect x="271" y="10" width="239" height="100" rx="8" fill="#fdf2f2" stroke="#d9383a"/>
-            <rect x="541" y="10" width="238" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"/>
-            <rect x="1" y="180" width="239" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"/>
-            <rect x="271" y="180" width="239" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"/>
-            <rect x="541" y="180" width="238" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"/>
+            <rect x="1" y="10" width="239" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"></rect>
+            <rect x="271" y="10" width="239" height="100" rx="8" fill="#fdf2f2" stroke="#d9383a"></rect>
+            <rect x="541" y="10" width="238" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"></rect>
+            <rect x="1" y="180" width="239" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"></rect>
+            <rect x="271" y="180" width="239" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"></rect>
+            <rect x="541" y="180" width="238" height="100" rx="8" fill="#ffffff" stroke="#e2e2e0"></rect>
           </g>
           <g font-size="14" font-weight="600" fill="#1a1a1a">
             <text x="14" y="36">1. Baseline</text>
@@ -916,77 +539,65 @@
             <text x="554" y="268">TEST SPLIT</text>
           </g>
         </svg>
-        <figcaption>
-          Figure 6. Protocol of the pruning experiments. Steps 3 and 4 are run for each threshold \(\tau\) tested, and step 5 compares them. The test split is used only at step 6. The other criteria are retrained and evaluated as in steps 4 and 6.
-        </figcaption>
-      </figure>
-
-      <p>
-        The lower the threshold \(\tau\), the more channels are pruned. We therefore select the lowest threshold at which pruning does not lower the validation AUC significantly:
-      </p>
-
-      <p style="text-align:center; font-size:1.2rem; margin:1.5rem 0;">
-        \[
-        \tau^* = \min \left\{ \tau \in \mathcal{T} : p(\tau) \ge 0.05 \right\}
-        \tag{3}
-        \]
-      </p>
-
-      <p>
-        where \(\mathcal{T}\) is the set of thresholds tested, and \(p(\tau)\) is the p-value of a two-sided paired t-test over the 10 seeds, of the null hypothesis \(H_0\) that the baseline and the network pruned at threshold \(\tau\) have the same mean validation AUC. A value \(p(\tau) \ge 0.05\) means that the drop in AUC is not significant. The gain in parsimony is then the share of weights removed at \(\tau^*\):
-      </p>
-
-      <p style="text-align:center; font-size:1.2rem; margin:1.5rem 0;">
-        \[
-        G = 1 - \frac{W(\tau^*)}{W}
-        \tag{4}
-        \]
-      </p>
-
-      <p>
-        where \(W\) is the number of weights of the full network, and \(W(\tau^*)\) that of the network pruned at \(\tau^*\).
-      </p>
-
-      <p>
-        We compare pruning the dead channels (ours, Eq. 2) with pruning by the four criteria of <a href="#related-work">Related work</a>, recalled below, each retrained with the same 10 seeds. Three of them prune, in each layer, as many channels as the dead channels: random channels, drawn again for each seed (Mittal et al., 2018), the channels of highest APoZ (Hu et al., 2016), and the channels of smallest L1 norm (Li et al., 2017). APoZ and L1 norms are averaged over 10 further baseline runs with the same seeds. The fourth criterion, the random allocation of Li et al. (2022), prunes about the same share of weights as the dead channels. For each seed, it draws the share of channels to prune in each layer uniformly between 0 and the share of weights removed by the dead channels, and prunes in each layer the channels of smallest L1 norm. The draw is kept if the share of weights it removes differs from that of the dead channels by at most 2 percentage points, and is drawn again otherwise. Li et al. (2022) keep the best of 100 such draws, while we keep a single draw per seed: our results are therefore likely pessimistic for their criterion. We leave out the method of Dufort-Labbé et al. (2025), for it changes the training itself, while the criteria compared here share the same training and differ only in the channels they prune.
-      </p>
-
-      <span class="eyebrow">Pruning results: cat vs. dog classification with SmallCNN</span>
-      <p>
-        The dead channels were pruned at six thresholds: \(\tau = 100\%\), 50%, 20%, 10%, 5% and 1%. On the validation split (step 5 of Figure 6), pruning them does not lower the AUC significantly from \(\tau = 100\%\) down to \(\tau = 20\%\) (p ≥ 0.23), but does at \(\tau = 10\%\) (p = 0.04), so \(\tau^* = 20\%\). On the test split (step 6 of Figure 6), at \(\tau^* = 20\%\), the 32 pruned channels (28% of the total channels) carry 37.3% of the weights, so \(G = 37.3\%\), and the test AUC is 0.799, equal to that of the baseline (paired difference over the 10 seeds: 0.001 ± 0.009). Below \(\tau^*\), the test AUC decreases, down to 0.775 at \(\tau = 1\%\) with 66.3% of the weights removed, a significant drop (p = 0.007). At every threshold, the dead channels (ours) do better than as many random channels, on 8 or 9 seeds out of 10, by 0.006 to 0.015 of AUC (Table 2, Figure 7). They do as well as the channels of highest APoZ and the channels of smallest L1 norm, which have 29 and 22 of their 32 channels in common with them at \(\tau = 20\%\). The random allocation of Li et al. (2022) does worse than the dead channels, on 8 or 9 seeds out of 10, by 0.009 to 0.018 of AUC. It prunes channels in the two convolutional layers as well as in fc1, while nearly all the dead channels lie in fc1.
-      </p>
-
-      <figure>
-        <img src="pruning_cifar.png" alt="Test AUC against the share of weights removed, for the dead channels and each other criterion, in cat vs. dog classification" style="width:100%; display:block;">
-        <figcaption>
-          Figure 7. Cat vs. dog classification with SmallCNN: test AUC (mean ± standard deviation over 10 seeds) against the share of weights removed, at \(\tau\) = 100%, 50%, 20%, 10%, 5% and 1%. Each panel compares the dead channels (ours, red) with one other criterion (blue). Grey band: baseline, mean ± standard deviation.
-        </figcaption>
-      </figure>
-
-      <span class="eyebrow">Pruning results: breast cancer detection with ResNet-50</span>
-      <p>
-        The dead channels were pruned at three thresholds: \(\tau = 100\%\), 50% and 20%. We did not go lower: at \(\tau = 2\%\) and below, all 2,048 channels at the output of the last block are pruned, and the output of the network becomes constant. As \(\tau = 20\%\) already prunes about 35% of the weights of the network, the thresholds between 2% and 20% were left out to limit computation. On the validation split (step 5 of Figure 6), the AUC does not drop significantly at any of the three thresholds tested (p ≥ 0.54). Hence \(\tau^* = 20\%\), the lowest threshold tested. On the test split (step 6 of Figure 6), at \(\tau^* = 20\%\), the 5,670 pruned channels (25% of the channels) carry 34.9% of the weights, so \(G = 34.9\%\), and the test AUC is 0.646 against 0.668 for the baseline. This gap is within the variability between seeds (paired difference 0.022 ± 0.035, p = 0.08), and of the same size as at \(\tau = 100\%\) (test AUC 0.649), where only 12 channels, carrying 0.03% of the weights, are pruned. Random channels were compared at the three thresholds. The three other criteria were compared at \(\tau^* = 20\%\) only. Pruning as many random channels collapses the test AUC to 0.572, below the dead channels on all 10 seeds (Table 2, Figure 8). The channels of highest APoZ, which have 5,341 of their 5,670 channels in common with the dead channels, do as well (0.643, paired difference 0.003 ± 0.027, p = 0.72). The channels of smallest L1 norm, with 4,565 channels in common, do worse (0.599, below the dead channels on 8 seeds out of 10, paired difference 0.047 ± 0.046, p = 0.01). The random allocation of Li et al. (2022), which prunes 4,183 channels on average for the same share of weights, does not differ significantly from the dead channels (ours): 0.637, paired difference 0.009 ± 0.021, p = 0.19.
-      </p>
-
-      <figure>
-        <img src="pruning_rsna.png" alt="Test AUC against the share of weights removed, for the dead channels and each other criterion, in breast cancer detection" style="width:100%; display:block;">
-        <figcaption>
-          Figure 8. Breast cancer detection with ResNet-50: test AUC (mean ± standard deviation over 10 seeds) against the share of weights removed. Each panel compares the dead channels (ours, red) with one other criterion (blue). To limit computation, random channels were compared at \(\tau\) = 100%, 50% and 20%, and the other criteria at \(\tau = 20\%\) only. Grey band: baseline, mean ± standard deviation.
-        </figcaption>
-      </figure>
-
-      <p>
-        We now zoom in on the learning curves of ResNet-50 in breast cancer detection at \(\tau = \tau^* = 20\%\) (Figure 9). They explain the collapse of the random channels. Without its dead channels (our pruning, with the <code>deadrelu</code> package), the network still fits its training data (training AUC 0.95 after 20 epochs, against 0.98 for the baseline). Without as many random channels, it cannot (training AUC 0.54). Removing the dead channels also reduces overfitting: the validation loss rises to 1.51 by the last epoch, against 2.05 for the baseline.
-      </p>
-
-      <figure>
-        <img src="curves_rsna.png" alt="Loss and AUC per epoch on the training and validation splits, for the baseline, dead and random arms at tau = 20%" style="width:100%; display:block;">
-        <figcaption>
-          Figure 9. Breast cancer detection with ResNet-50, \(\tau = 20\%\): loss and AUC per epoch on the training (dashed) and validation (solid) splits, mean ± standard deviation over 10 seeds, for the baseline (grey), the dead channels (ours) removed (red) and as many random channels removed (blue).
-        </figcaption>
-      </figure>
-
-      <table class="data-table compact">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-protocol-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6: Protocol of the pruning experiments. Steps 3 and 4 are run for each threshold <span class="math inline">\(\tau\)</span> tested, and step 5 compares them. The test split is used only at step 6. The other criteria are retrained and evaluated as in steps 4 and 6.
+</figcaption>
+</figure>
+</div>
+<p>The lower the threshold <span class="math inline">\(\tau\)</span>, the more channels are pruned. We therefore select the lowest threshold at which pruning does not lower the validation AUC significantly:</p>
+<p><span id="eq-threshold"><span class="math display">\[
+\tau^* = \min \left\{ \tau \in \mathcal{T} : p(\tau) \ge 0.05 \right\}
+\tag{3}\]</span></span></p>
+<p>where <span class="math inline">\(\mathcal{T}\)</span> is the set of thresholds tested, and <span class="math inline">\(p(\tau)\)</span> is the p-value of a two-sided paired t-test over the 10 seeds, of the null hypothesis <span class="math inline">\(H_0\)</span> that the baseline and the network pruned at threshold <span class="math inline">\(\tau\)</span> have the same mean validation AUC. A value <span class="math inline">\(p(\tau) \ge 0.05\)</span> means that the drop in AUC is not significant. The gain in parsimony is then the share of weights removed at <span class="math inline">\(\tau^*\)</span>:</p>
+<p><span id="eq-gain"><span class="math display">\[
+G = 1 - \frac{W(\tau^*)}{W}
+\tag{4}\]</span></span></p>
+<p>where <span class="math inline">\(W\)</span> is the number of weights of the full network, and <span class="math inline">\(W(\tau^*)\)</span> that of the network pruned at <span class="math inline">\(\tau^*\)</span>.</p>
+<p>We compare pruning the dead channels (ours, <a href="#eq-consensus" class="quarto-xref">Eq.&nbsp;2</a>) with pruning by the four criteria of <a href="#related-work">Related work</a>, recalled below, each retrained with the same 10 seeds. Three of them prune, in each layer, <em>as many channels</em> as the dead channels: random channels, drawn again for each seed <span class="citation" data-cites="mittal2018">(<a href="#ref-mittal2018" role="doc-biblioref">Mittal et al. 2018</a>)</span>, the channels of highest APoZ <span class="citation" data-cites="hu2016">(<a href="#ref-hu2016" role="doc-biblioref">Hu et al. 2016</a>)</span>, and the channels of smallest L1 norm <span class="citation" data-cites="li2017">(<a href="#ref-li2017" role="doc-biblioref">Li et al. 2017</a>)</span>. APoZ and L1 norms are averaged over 10 further baseline runs with the same seeds. The fourth criterion, the random allocation of <span class="citation" data-cites="li2022">Li et al. (<a href="#ref-li2022" role="doc-biblioref">2022</a>)</span>, prunes about the same <em>share of weights</em> as the dead channels: for each seed, it draws the share of channels to prune in each layer uniformly between 0 and the share of weights removed by the dead channels, and prunes in each layer the channels of smallest L1 norm. The draw is kept if the share of weights it removes differs from that of the dead channels by at most 2 percentage points, and is drawn again otherwise. <span class="citation" data-cites="li2022">Li et al. (<a href="#ref-li2022" role="doc-biblioref">2022</a>)</span> keep the best (by validation accuracy) of 100 such draws, while we keep a single draw per seed: our results are therefore likely pessimistic for their criterion. We leave out the method of <span class="citation" data-cites="dufortlabbe2025">Dufort-Labbé et al. (<a href="#ref-dufortlabbe2025" role="doc-biblioref">2025</a>)</span>, for it changes the baseline training itself, while the criteria compared here share the same baseline training and differ only in the channels they prune afterwards.</p>
+</section>
+<section id="pruning-results-cat-vs.-dog-classification-with-smallcnn" class="level3">
+<h3 class="anchored" data-anchor-id="pruning-results-cat-vs.-dog-classification-with-smallcnn">Pruning results: cat vs.&nbsp;dog classification with SmallCNN</h3>
+<p>The dead channels were pruned at six thresholds: <span class="math inline">\(\tau = 100\%\)</span>, 50%, 20%, 10%, 5% and 1%. On the validation split (step 5 of <a href="#fig-protocol" class="quarto-xref">Figure&nbsp;6</a>), pruning them does not lower the AUC significantly from <span class="math inline">\(\tau = 100\%\)</span> down to <span class="math inline">\(\tau = 20\%\)</span> (p ≥ 0.23), but does at <span class="math inline">\(\tau = 10\%\)</span> (p = 0.04), so <span class="math inline">\(\tau^* = 20\%\)</span>. On the test split (step 6 of <a href="#fig-protocol" class="quarto-xref">Figure&nbsp;6</a>), at <span class="math inline">\(\tau^* = 20\%\)</span>, the 32 pruned channels (28% of the total channels) carry 37.3% of the weights, so <span class="math inline">\(G = 37.3\%\)</span>, and the test AUC is 0.799, equal to that of the baseline (paired difference over the 10 seeds: 0.001 ± 0.009). Below <span class="math inline">\(\tau^*\)</span>, the test AUC decreases, down to 0.775 at <span class="math inline">\(\tau = 1\%\)</span> with 66.3% of the weights removed, a significant drop (p = 0.007). At every threshold, the dead channels (ours) do better than as many random channels, on 8 or 9 seeds out of 10, by 0.006 to 0.015 of AUC (<a href="#tbl-results" class="quarto-xref">Table&nbsp;2</a>, <a href="#fig-pruning-cifar" class="quarto-xref">Figure&nbsp;7</a>). They do as well as the channels of highest APoZ and the channels of smallest L1 norm, which have 29 and 22 of their 32 channels in common with them at <span class="math inline">\(\tau = 20\%\)</span>. The random allocation of <span class="citation" data-cites="li2022">Li et al. (<a href="#ref-li2022" role="doc-biblioref">2022</a>)</span> does worse than the dead channels, on 8 or 9 seeds out of 10, by 0.009 to 0.018 of AUC. It prunes channels in the two convolutional layers as well as in fc1, while nearly all the dead channels lie in fc1.</p>
+<div id="fig-pruning-cifar" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Test AUC against the share of weights removed, for the dead channels and each other criterion, in cat vs. dog classification">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-pruning-cifar-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="images/pruning_cifar.png" class="img-fluid figure-img" alt="Test AUC against the share of weights removed, for the dead channels and each other criterion, in cat vs. dog classification">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pruning-cifar-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;7: Cat vs.&nbsp;dog classification with SmallCNN: test AUC (mean ± standard deviation over 10 seeds) against the share of weights removed, at <span class="math inline">\(\tau\)</span> = 100%, 50%, 20%, 10%, 5% and 1%. Each panel compares the dead channels (ours, red) with one other criterion (blue). Grey band: baseline, mean ± standard deviation.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="pruning-results-breast-cancer-detection-with-resnet-50" class="level3">
+<h3 class="anchored" data-anchor-id="pruning-results-breast-cancer-detection-with-resnet-50">Pruning results: breast cancer detection with ResNet-50</h3>
+<p>The dead channels were pruned at three thresholds: <span class="math inline">\(\tau = 100\%\)</span>, 50% and 20%. We did not go lower, as the output of the network becomes constant. On the validation split (step 5 of <a href="#fig-protocol" class="quarto-xref">Figure&nbsp;6</a>), the AUC does not drop significantly at any of the three thresholds tested (p ≥ 0.54). Hence <span class="math inline">\(\tau^* = 20\%\)</span>, the lowest threshold tested. On the test split (step 6 of <a href="#fig-protocol" class="quarto-xref">Figure&nbsp;6</a>), at <span class="math inline">\(\tau^* = 20\%\)</span>, the 5,670 pruned channels (25% of the channels) carry 34.9% of the weights, so <span class="math inline">\(G = 34.9\%\)</span>, and the test AUC is 0.646 against 0.668 for the baseline. This gap is within the variability between seeds (paired difference 0.022 ± 0.035, p = 0.08), and of the same size as at <span class="math inline">\(\tau = 100\%\)</span> (test AUC 0.649), where only 12 channels, carrying 0.03% of the weights, are pruned. Random channels were compared at the three thresholds. The three other criteria were compared at <span class="math inline">\(\tau^* = 20\%\)</span> only. Pruning as many random channels collapses the test AUC to 0.572, below the dead channels on all 10 seeds (<a href="#tbl-results" class="quarto-xref">Table&nbsp;2</a>, <a href="#fig-pruning-rsna" class="quarto-xref">Figure&nbsp;8</a>). The channels of highest APoZ, which have 5,341 of their 5,670 channels in common with the dead channels, do as well (0.643, paired difference 0.003 ± 0.027, p = 0.72). The channels of smallest L1 norm, with 4,565 channels in common, do worse (0.599, below the dead channels on 8 seeds out of 10, paired difference 0.047 ± 0.046, p = 0.01). The random allocation of <span class="citation" data-cites="li2022">Li et al. (<a href="#ref-li2022" role="doc-biblioref">2022</a>)</span>, which prunes 4,183 channels on average for the same share of weights, does not differ significantly from the dead channels (ours): 0.637, paired difference 0.009 ± 0.021, p = 0.19.</p>
+<div id="fig-pruning-rsna" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Test AUC against the share of weights removed, for the dead channels and each other criterion, in breast cancer detection">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-pruning-rsna-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="images/pruning_rsna.png" class="img-fluid figure-img" alt="Test AUC against the share of weights removed, for the dead channels and each other criterion, in breast cancer detection">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-pruning-rsna-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;8: Breast cancer detection with ResNet-50: test AUC (mean ± standard deviation over 10 seeds) against the share of weights removed. Each panel compares the dead channels (ours, red) with one other criterion (blue). To limit computation, random channels were compared at <span class="math inline">\(\tau\)</span> = 100%, 50% and 20%, and the other criteria at <span class="math inline">\(\tau = 20\%\)</span> only. Grey band: baseline, mean ± standard deviation.
+</figcaption>
+</figure>
+</div>
+<p>We now zoom in on the learning curves of ResNet-50 in breast cancer detection at <span class="math inline">\(\tau = \tau^* = 20\%\)</span> (<a href="#fig-curves" class="quarto-xref">Figure&nbsp;9</a>). They explain the collapse of the random channels. Without its dead channels (our pruning, with the <code>deadrelu</code> package), the network still fits its training data (training AUC 0.95 after 20 epochs, against 0.98 for the baseline). Without as many random channels, it cannot (training AUC 0.54). Removing the dead channels also reduces overfitting: the validation loss rises to 1.51 by the last epoch, against 2.05 for the baseline.</p>
+<div id="fig-curves" class="quarto-float quarto-figure quarto-figure-center anchored" alt="Loss and AUC per epoch on the training and validation splits, for the baseline, dead and random arms at tau = 20%">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-curves-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="images/curves_rsna.png" class="img-fluid figure-img" alt="Loss and AUC per epoch on the training and validation splits, for the baseline, dead and random arms at tau = 20%">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-curves-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;9: Breast cancer detection with ResNet-50, <span class="math inline">\(\tau = 20\%\)</span>: loss and AUC per epoch on the training (dashed) and validation (solid) splits, mean ± standard deviation over 10 seeds, for the baseline (grey), the dead channels (ours) removed (red) and as many random channels removed (blue).
+</figcaption>
+</figure>
+</div>
+<div id="tbl-results" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<div aria-describedby="tbl-results-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="table table-sm results-table" data-quarto-disable-processing="true">
         <thead>
           <tr><th class="num">\(\tau\)</th><th class="num">Channels pruned</th><th class="num">Weights removed</th><th class="num">Dead (ours)</th><th class="num">Random</th><th class="num">APoZ</th><th class="num">L1 norm</th><th class="num">Li et al.</th></tr>
         </thead>
@@ -1003,163 +614,178 @@
           <tr><td class="num">50%</td><td class="num">3,690</td><td class="num">19.7%</td><td class="num">0.658</td><td class="num">0.642</td><td class="num">-</td><td class="num">-</td><td class="num">-</td></tr>
           <tr class="hi"><td class="num">20%</td><td class="num">5,670</td><td class="num">34.9%</td><td class="num">0.646</td><td class="num">0.572</td><td class="num">0.643</td><td class="num">0.599</td><td class="num">0.637</td></tr>
         </tbody>
-      </table>
-      <p style="font-size:0.85rem; color:var(--text-secondary); text-align:left;">
-        Table 2. Mean test AUC over 10 seeds for each criterion, at the same number of channels per layer as the dead channels (random, APoZ, L1 norm) or at about the same number of weights (Li et al., 2022). Highlighted: \(\tau^* = 20\%\), the lowest threshold at which the validation AUC does not drop significantly, among the six thresholds tested in cat vs. dog classification and the three tested in breast cancer detection.
-      </p>
-
-      <span class="eyebrow">Training time and memory</span>
-      <p>
-        In the experiments above, the pruned channels are set to zero, which leaves the cost of training unchanged. To measure the gain in practice, we removed from ResNet-50 the 5,670 channels pruned at \(\tau = \tau^*=20\%\), together with the weights that no longer affect the output, and checked that the outputs of the network are unchanged (largest gap between logits: 10<sup>-7</sup>). We then measured, on one small GPU (RTX), the time and peak GPU memory of a training step (forward pass, backward pass and Adam update on a batch of 32 images of 256 × 256 pixels), and the time of a training epoch (Table 3).
-      </p>
-
-      <table class="data-table compact">
-        <thead>
-          <tr><th></th><th class="num">Full</th><th class="num">Pruned</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Parameters</td><td class="num">23.51 M</td><td class="num">15.31 M (-34.9%)</td></tr>
-          <tr><td>Parameters in memory (float32)</td><td class="num">94.0 MB</td><td class="num">61.2 MB (-34.9%)</td></tr>
-          <tr><td>Training step</td><td class="num">217 ms</td><td class="num">234 ms (+7.5%)</td></tr>
-          <tr><td>Peak GPU memory of a training step</td><td class="num">3,958 MB</td><td class="num">4,243 MB (+7.2%)</td></tr>
-          <tr><td>Training epoch (32,842 images)</td><td class="num">235 s</td><td class="num">252 s (+7.3%)</td></tr>
-        </tbody>
-      </table>
-      <p style="font-size:0.85rem; color:var(--text-secondary); text-align:left;">
-        Table 3. Cost of training ResNet-50 for breast cancer detection, full and with the channels pruned at \(\tau = 20\%\) removed. Training step: mean of 3 repeats of 50 steps, which differ by less than 1%. Peak memory: parameters, gradients, Adam state and activations. Training epoch: mean of 2 epochs.
-      </p>
-
-      <p>
-        Removing the dead channels makes the parameters of the model a third smaller in memory, but brings no gain in training time or in the peak memory of a training step, which are even slightly higher on this GPU.
-      </p>
-    </section>
-
-    <section class="section" id="conclusion">
-
-  <h2>05. Concluding remarks</h2>
-
-  <p>
-    Dead channels are unevenly distributed in both networks, with one point of agreement: they
-    concentrate in the layers that feed the classifier. In SmallCNN, all the channels dead at
-    \(\tau = 100\%\) lie in the penultimate fully connected layer (20% of its channels). In
-    ResNet-50 trained for breast cancer detection, at \(\tau = 20\%\), 96% of the channels at the
-    output of the last block, which feeds the classifier, are dead. This holds although the two networks, both trained for binary classification,
-    differ in size (44,214 against 23.5 million weights) and data (natural images against
-    mammograms).
-  </p>
-
-  <p>
-    Pruning the dead channels makes both networks more parsimonious: at \(\tau^* = 20\%\), it
-    removes 37% of the weights of SmallCNN and 35% of those of ResNet-50, without a significant
-    drop in AUC. At \(\tau^*\), pruning as many random channels does significantly worse on both tasks, and in breast cancer detection the network
-    can then no longer fit its training data. The dead channels (ours) do as well as the channels
-    of highest APoZ on both tasks, and as the channels of smallest L1 norm in cat vs. dog classification, while in
-    breast cancer detection the channels of smallest L1 norm do worse. The random allocation of Li et al. (2022) does
-    worse in cat vs. dog classification, and does not differ significantly in breast cancer detection. The map drawn by
-    <code>deadrelu</code> thus points to channels that the pruning literature would also remove.
-    This is consistent with work on over-parameterization, where pruning can remove over 90% of
-    the parameters of trained networks without compromising accuracy (Frankle and Carbin, 2019).
-    Hoefler et al. (2021) and He and Xiao (2024) review such methods.
-  </p>
-
-  <p>
-    In practice, the pruned ResNet-50 is a third smaller in memory, but does not train faster,
-    because most of the removed channels lie in the last stage, which accounts for little of the
-    computation. The networks studied here are small, with 44,214 and 23.5 million weights. Recent
-    CNNs exceed a billion parameters, such as InternImage-H, with 1.08 billion (Wang et al., 2023),
-    that is, 4.3 GB in float32. If a similar share of their channels were dead, removing them would
-    save over a gigabyte, which can, at the margin, decide whether a model fits in the memory of a given machine, although the overall gains from pruning remain modest.
-  </p>
-
-  <p>
-    Limitations: finding dead channels with the <code>deadrelu</code> package is only a diagnostic step. Acting on it, by changing the activation function
-    or by pruning, is a separate and well-documented task (see
-    <a href="#related-work">Related work</a>), and our pruning experiments do not propose a new
-    pruning method, and their results agree with the existing literature. The maps of Section 03 are measured on a single set of weights per network,
-    from one training run, and on specific datasets. The pruning experiments select the channels by
-    consensus over 10 training runs and score each criterion over 10 retrained runs, but remain
-    limited to two networks, one data split per task and one round of pruning. Moreover,
-    \(\tau^*\) is chosen on the validation split, which also serves to find the dead channels and
-    the best epoch, and among few thresholds. In cat vs. dog classification, the validation AUC drops significantly
-    at the next threshold, 10%, but in breast cancer detection, 20% is the lowest threshold tested. The value of \(\tau^*\) happens to be 20% on both tasks, but there is no reason for it to hold for other networks or datasets.
-  </p>
-
-  <div class="callout">
-    <span class="eyebrow" style="color:var(--accent-red)">Future work</span>
-    <ul style="margin-left:1.2rem; line-height:1.8;">
-      <li>
-        A comparison of the impact of initialization strategies, since initialization is
-        known to play a major role in the dying ReLU phenomenon, as shown by Lu et al. (2020)
-        and Shin and Karniadakis (2020).
-      </li>
-      <li>
-        A study of why the layer that feeds the classifier is the most affected,
-        <code>fc1</code> in SmallCNN and the output of the last block in ResNet-50.
-      </li>
-      <li>
-        Support for more activation functions in the <code>deadrelu</code> package, such as the sigmoid with a custom threshold.
-      </li>
-    </ul>
-  </div>
-
-  <p>
-    Our diagnostic package, <code>deadrelu</code>, provides a flexible, easy-to-use and
-    computationally cheap visualization tool for the dying ReLU problem. It takes any PyTorch
-    model and its DataLoader, finds the ReLUs of the model, and maps their dead channels in a single
-    pass over the data, as an interactive view such as Figures 3 and 5. It is designed to
-    accommodate complex state-of-the-art models with many layers, and is available on PyPI
-    (<code>pip install deadrelu</code>). Users obtain actionable insight in very little time, and
-    can decide on that basis which steps to take to improve the activation regime of their
-    architecture, or which channels to prune if needed.
-  </p>
-
-
-</section>
-
-
-    <section class="section" id="references">
-      <h2>References</h2>
-      <p style="font-size:0.9rem; line-height:1.9;">
-        Akaike, H. (1974). A new look at the statistical model identification. <em>IEEE Transactions on Automatic Control</em>, 19(6), 716-723. doi:10.1109/TAC.1974.1100705.<br><br>
-        Benyamina, L. and Jemelen, E. (2026). Where to drop: tuning Monte Carlo dropout for uncertainty calibration in image classification. <em>Workshop Towards Trustworthy Predictions: Theory and Applications of Calibration for Modern AI, International Conference on Artificial Intelligence and Statistics (AISTATS)</em>. https://openreview.net/forum?id=icfTOGnHz2.<br><br>
-        Cai, Z., Huang, K. and Peng, C. (2021). Reborn mechanism: rethinking the negative phase information flow in convolutional neural network. arXiv:2106.07026.<br><br>
-        Chen, Y., Partridge, G. J. W., Vazirabad, M., Ball, R. L., Trivedi, H. M., Kitamura, F. C., Frazer, H. M. L., Retson, T. A., Yao, L., Darker, I. T., Kelil, T., Mongan, J., Mann, R. M. and Moy, L. (2025). Performance of algorithms submitted in the 2023 RSNA Screening Mammography Breast Cancer Detection AI Challenge. <em>Radiology</em>, 316(2), e241447. doi:10.1148/radiol.241447.<br><br>
-        Clevert, D.-A., Unterthiner, T. and Hochreiter, S. (2016). Fast and accurate deep network learning by exponential linear units (ELUs). <em>International Conference on Learning Representations (ICLR)</em>. arXiv:1511.07289.<br><br>
-        Dufort-Labbé, S., D'Oro, P., Nikishin, E., Rish, I., Pascanu, R., Bacon, P.-L. and Baratin, A. (2025). Maxwell's demon at work: efficient pruning by leveraging saturation of neurons. <em>Transactions on Machine Learning Research</em>. arXiv:2403.07688.<br><br>
-        Frankle, J. and Carbin, M. (2019). The lottery ticket hypothesis: finding sparse, trainable neural networks. <em>International Conference on Learning Representations (ICLR)</em>. arXiv:1803.03635.<br><br>
-        Glorot, X. and Bengio, Y. (2010). Understanding the difficulty of training deep feedforward neural networks. <em>Proceedings of the 13th International Conference on Artificial Intelligence and Statistics (AISTATS)</em>, 249-256.<br><br>
-        He, K., Zhang, X., Ren, S. and Sun, J. (2015). Delving deep into rectifiers: surpassing human-level performance on ImageNet classification. <em>IEEE International Conference on Computer Vision (ICCV)</em>, 1026-1034.<br><br>
-        He, K., Zhang, X., Ren, S. and Sun, J. (2016). Deep residual learning for image recognition. <em>IEEE Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 770-778. arXiv:1512.03385.<br><br>
-        He, Y. and Xiao, L. (2024). Structured pruning for deep convolutional neural networks: a survey. <em>IEEE Transactions on Pattern Analysis and Machine Intelligence</em>, 46(5), 2900-2919. doi:10.1109/TPAMI.2023.3334614. arXiv:2303.00566.<br><br>
-        Hoefler, T., Alistarh, D., Ben-Nun, T., Dryden, N. and Peste, A. (2021). Sparsity in deep learning: pruning and growth for efficient inference and training in neural networks. <em>Journal of Machine Learning Research</em>, 22(241), 1-124. arXiv:2102.00554.<br><br>
-        Horuz, C. C., Kasenbacher, G., Higuchi, S., Kairat, S., Stoltz, J., Pesl, M., Moser, B. A., Linse, C., Martinetz, T. and Otte, S. (2025). The resurrection of the ReLU. arXiv:2505.22074.<br><br>
-        Hu, H., Peng, R., Tai, Y.-W. and Tang, C.-K. (2016). Network trimming: a data-driven neuron pruning approach towards efficient deep architectures. arXiv:1607.03250.<br><br>
-        Ioffe, S. and Szegedy, C. (2015). Batch normalization: accelerating deep network training by reducing internal covariate shift. <em>International Conference on Machine Learning (ICML)</em>.<br><br>
-        Klambauer, G., Unterthiner, T., Mayr, A. and Hochreiter, S. (2017). Self-normalizing neural networks. <em>Advances in Neural Information Processing Systems 30 (NeurIPS)</em>.<br><br>
-        Krizhevsky, A. (2009). Learning multiple layers of features from tiny images. Technical report, University of Toronto.<br><br>
-        Li, H., Kadav, A., Durdanovic, I., Samet, H. and Graf, H. P. (2017). Pruning filters for efficient ConvNets. <em>International Conference on Learning Representations (ICLR)</em>. arXiv:1608.08710.<br><br>
-        Li, Y., Adamczewski, K., Li, W., Gu, S., Timofte, R. and Van Gool, L. (2022). Revisiting random channel pruning for neural network compression. <em>IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 191-201. doi:10.1109/CVPR52688.2022.00029. arXiv:2205.05676.<br><br>
-        Lu, L., Shin, Y., Su, Y. and Karniadakis, G. E. (2020). Dying ReLU and initialization: theory and numerical examples. <em>Communications in Computational Physics</em>, 28(5), 1671-1706. doi:10.4208/cicp.OA-2020-0165. arXiv:1903.06733.<br><br>
-        Maas, A. L., Hannun, A. Y. and Ng, A. Y. (2013). Rectifier nonlinearities improve neural network acoustic models. <em>ICML Workshop on Deep Learning for Audio, Speech and Language Processing</em>.<br><br>
-        Mishkin, D. and Matas, J. (2016). All you need is a good init. <em>International Conference on Learning Representations (ICLR)</em>.<br><br>
-        Mittal, D., Bhardwaj, S., Khapra, M. M. and Ravindran, B. (2018). Recovering from random pruning: on the plasticity of deep convolutional neural networks. <em>IEEE Winter Conference on Applications of Computer Vision (WACV)</em>, 848-857. doi:10.1109/WACV.2018.00098. arXiv:1801.10447.<br><br>
-        Nguyen, M. H., Do, Q. B., Pauwels, E. and Weiss, P. (2026). An analytic theory of convolutional neural network inverse problems solvers. <em>International Conference on Machine Learning (ICML)</em>. arXiv:2601.10334.<br><br>
-        Ramachandran, P., Zoph, B. and Le, Q. V. (2017). Searching for activation functions. arXiv:1710.05941.<br><br>
-        Saxe, A. M., McClelland, J. L. and Ganguli, S. (2014). Exact solutions to the nonlinear dynamics of learning in deep linear neural networks. <em>International Conference on Learning Representations (ICLR)</em>.<br><br>
-        Schwarz, G. (1978). Estimating the dimension of a model. <em>The Annals of Statistics</em>, 6(2), 461-464. doi:10.1214/aos/1176344136.<br><br>
-        Shin, Y. and Karniadakis, G. E. (2020). Trainability of ReLU networks and data-dependent initialization. <em>Journal of Machine Learning for Modeling and Computing</em>, 1(1), 39-74. arXiv:1907.09696.<br><br>
-        Srivastava, N., Hinton, G., Krizhevsky, A., Sutskever, I. and Salakhutdinov, R. (2014). Dropout: a simple way to prevent neural networks from overfitting. <em>Journal of Machine Learning Research</em>, 15(1), 1929-1958.<br><br>
-        Varoquaux, G. (2018). Cross-validation failure: small sample sizes lead to large error bars. <em>NeuroImage</em>, 180, 68-77. doi:10.1016/j.neuroimage.2017.06.061.<br><br>
-        Wang, W., Dai, J., Chen, Z., Huang, Z., Li, Z., Zhu, X., Hu, X., Lu, T., Lu, L., Li, H., Wang, X. and Qiao, Y. (2023). InternImage: exploring large-scale vision foundation models with deformable convolutions. <em>IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 14408-14419. doi:10.1109/CVPR52729.2023.01385. arXiv:2211.05778.
-      </p>
-    </section>
-
-  </article>
-
-
-
+</table>
 </div>
-
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-tbl" id="tbl-results-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;2: Mean test AUC over 10 seeds for each criterion, at the same number of channels per layer as the dead channels (random, APoZ, L1 norm) or at about the same number of weights <span class="citation" data-cites="li2022">(<a href="#ref-li2022" role="doc-biblioref">Li et al. 2022</a>)</span>. Highlighted: <span class="math inline">\(\tau^* = 20\%\)</span>, the lowest threshold at which the validation AUC does not drop significantly, among the six thresholds tested in cat vs.&nbsp;dog classification and the three tested in breast cancer detection.
+</figcaption>
+</figure>
+</div>
+</section>
+<section id="training-time-and-memory" class="level3">
+<h3 class="anchored" data-anchor-id="training-time-and-memory">Training time and memory</h3>
+<p>We removed from ResNet-50 the 5,670 channels pruned at <span class="math inline">\(\tau = \tau^*=20\%\)</span>, together with the weights that no longer affect the output, and checked that the outputs of the network are unchanged (largest gap between logits: 10<sup>-7</sup>). We then measured, on one small GPU (RTX), the time and peak GPU memory of a training step (forward pass, backward pass and Adam update on a batch of 32 images of 256 × 256 pixels), and the time of a training epoch (<a href="#tbl-cost" class="quarto-xref">Table&nbsp;3</a>).</p>
+<div id="tbl-cost" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-tbl figure">
+<div aria-describedby="tbl-cost-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<table class="table">
+<thead>
+<tr class="header">
+<th style="text-align: left;"></th>
+<th style="text-align: right;">Full</th>
+<th style="text-align: right;">Pruned</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td style="text-align: left;">Parameters</td>
+<td style="text-align: right;">23.51 M</td>
+<td style="text-align: right;">15.31 M (-34.9%)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Parameters in memory (float32)</td>
+<td style="text-align: right;">94.0 MB</td>
+<td style="text-align: right;">61.2 MB (-34.9%)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Training step</td>
+<td style="text-align: right;">217 ms</td>
+<td style="text-align: right;">234 ms (+7.5%)</td>
+</tr>
+<tr class="even">
+<td style="text-align: left;">Peak GPU memory of a training step</td>
+<td style="text-align: right;">3,958 MB</td>
+<td style="text-align: right;">4,243 MB (+7.2%)</td>
+</tr>
+<tr class="odd">
+<td style="text-align: left;">Training epoch (32,842 images)</td>
+<td style="text-align: right;">235 s</td>
+<td style="text-align: right;">252 s (+7.3%)</td>
+</tr>
+</tbody>
+</table>
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-tbl" id="tbl-cost-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Table&nbsp;3: Cost of training ResNet-50 for breast cancer detection, full and with the channels pruned at <span class="math inline">\(\tau = 20\%\)</span> removed. Training step: mean of 3 repeats of 50 steps, which differ by less than 1%. Peak memory: parameters, gradients, Adam state and activations. Training epoch: mean of 2 epochs.
+</figcaption>
+</figure>
+</div>
+<p>Removing the dead channels makes the parameters of the model a third smaller in memory, but brings no gain in training time or in the peak memory of a training step, which are even slightly higher on this GPU.</p>
+</section>
+</section>
+<section id="sec-conclusion" class="level2" data-number="5">
+<h2 data-number="5" class="anchored" data-anchor-id="sec-conclusion"><span class="header-section-number">5</span> Concluding remarks</h2>
+<p>Dead channels are unevenly distributed in both networks, with one point of agreement: they concentrate in the layers that feed the classifier. In SmallCNN, all the channels dead at <span class="math inline">\(\tau = 100\%\)</span> lie in the penultimate fully connected layer (20% of its channels). In ResNet-50 trained for breast cancer detection, at <span class="math inline">\(\tau = 20\%\)</span>, 96% of the channels at the output of the last block (which feeds the classifier) are dead. This holds although the two networks, both trained for binary classification, differ in size (44,214 against 23.5 million weights) and data (natural images against mammograms).</p>
+<p>Pruning the dead channels makes both networks more parsimonious: at <span class="math inline">\(\tau^* = 20\%\)</span>, it removes 37% of the weights of SmallCNN and 35% of those of ResNet-50, without a significant drop in AUC. At <span class="math inline">\(\tau^*\)</span>, pruning as many random channels does significantly worse on both tasks, and in breast cancer detection the network can then no longer fit its training data, which supports the need for a targeted pruning strategy. The dead channels (ours) do as well as the channels of highest APoZ on both tasks, and as the channels of smallest L1 norm in cat vs.&nbsp;dog classification, while in breast cancer detection the channels of smallest L1 norm do worse. The random allocation of <span class="citation" data-cites="li2022">Li et al. (<a href="#ref-li2022" role="doc-biblioref">2022</a>)</span> does worse in cat vs.&nbsp;dog classification, and does not differ significantly in breast cancer detection. The map drawn by <code>deadrelu</code> points to channels that the pruning literature would also remove.</p>
+<p>In practice, the pruned ResNet-50 is a third smaller in memory, but does not train faster, because most of the removed channels lie in the last stage, which accounts for little of the computation. The networks studied here are small, with 44,214 and 23.5 million weights. Recent CNNs exceed a billion parameters, such as InternImage-H, with 1.08 billion <span class="citation" data-cites="wang2023">(<a href="#ref-wang2023" role="doc-biblioref">Wang et al. 2023</a>)</span>, that is, 4.3 GB in float32. If a similar share of their channels were dead, removing them would save over a gigabyte, which can, at the margin, decide whether a model fits in the memory of a given machine, although the overall gains from pruning remain modest.</p>
+<p>Discussion and limitations: finding dead channels with the <code>deadrelu</code> package is only a diagnostic step. Acting on it, by changing the activation function or by pruning, is a separate and well-documented task (see <a href="#related-work">Related work</a>). Our pruning experiments do not propose a novel pruning method, yet their results coincide with the existing literature on the tasks at hand in this study. The maps of <a href="#sec-visualization" class="quarto-xref">Section&nbsp;3</a> are measured on a single set of weights per network, from one training run, and on specific datasets. The pruning experiments select the channels by consensus over 10 training runs and score each criterion over 10 retrained runs, but remain limited to two networks, one data split per task and one round of pruning. Moreover, <span class="math inline">\(\tau^*\)</span> is chosen on the validation split, which also serves to find the dead channels and the best epoch, and among few thresholds. The value of <span class="math inline">\(\tau^*\)</span> happens to be 20% on both tasks, but there is no reason for it to hold for other networks or datasets.</p>
+<div class="callout callout-style-simple callout-important no-icon callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon no-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+<span class="screen-reader-only">Important</span>Future work
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<ul>
+<li>A comparison of the impact of initialization strategies, since initialization is known to play a major role in the dying ReLU phenomenon, as shown by <span class="citation" data-cites="lu2020">Lu et al. (<a href="#ref-lu2020" role="doc-biblioref">2020</a>)</span> and <span class="citation" data-cites="shin2020">Shin and Karniadakis (<a href="#ref-shin2020" role="doc-biblioref">2020</a>)</span>.</li>
+<li>A study of why the layer that feeds the classifier is the most affected, <code>fc1</code> in SmallCNN and the output of the last block in ResNet-50.</li>
+<li>Support for more activation functions in the <code>deadrelu</code> package, such as the sigmoid with a custom threshold.</li>
+</ul>
+</div>
+</div>
+<p>Our diagnostic package, <code>deadrelu</code>, provides a flexible, easy-to-use and computationally cheap visualization tool for the dying ReLU problem. It takes any PyTorch model and its DataLoader, finds the ReLUs of the model, and maps their dead channels in a single pass over the data, as an interactive view such as Figures <a href="#fig-smallcnn-map" class="quarto-xref">3</a> and <a href="#fig-rsna-map" class="quarto-xref">5</a>. It is designed to accommodate complex state-of-the-art models with many layers, and is available on PyPI (<code>pip install deadrelu</code>). Users obtain actionable insight in very little time, and can decide on that basis which steps to take to improve the activation regime of their architecture, or which channels to prune if needed.</p>
+</section>
+<section id="references" class="level2 unnumbered">
+<h2 class="unnumbered anchored" data-anchor-id="references">References</h2>
+<div id="refs" class="references csl-bib-body hanging-indent" role="list">
+<div id="ref-akaike1974" class="csl-entry" role="listitem">
+Akaike, H. 1974. <span>“A New Look at the Statistical Model Identification.”</span> <em>IEEE Transactions on Automatic Control</em> 19 (6): 716–23. <a href="https://doi.org/10.1109/TAC.1974.1100705">https://doi.org/10.1109/TAC.1974.1100705</a>.
+</div>
+<div id="ref-benyamina2026" class="csl-entry" role="listitem">
+Benyamina, L., and E. Jemelen. 2026. <span>“Where to Drop: Tuning <span>Monte Carlo</span> Dropout for Uncertainty Calibration in Image Classification.”</span> <em>Workshop Towards Trustworthy Predictions: Theory and Applications of Calibration for Modern AI, International Conference on Artificial Intelligence and Statistics (AISTATS)</em>. <a href="https://openreview.net/forum?id=icfTOGnHz2">https://openreview.net/forum?id=icfTOGnHz2</a>.
+</div>
+<div id="ref-cai2021" class="csl-entry" role="listitem">
+Cai, Z., K. Huang, and C. Peng. 2021. <em>Reborn Mechanism: Rethinking the Negative Phase Information Flow in Convolutional Neural Network</em>. <a href="https://arxiv.org/abs/2106.07026">https://arxiv.org/abs/2106.07026</a>.
+</div>
+<div id="ref-chen2025" class="csl-entry" role="listitem">
+Chen, Y., G. J. W. Partridge, M. Vazirabad, et al. 2025. <span>“Performance of Algorithms Submitted in the 2023 <span>RSNA</span> <span>Screening</span> <span>Mammography</span> <span>Breast</span> <span>Cancer</span> <span>Detection</span> <span>AI</span> <span>Challenge</span>.”</span> <em>Radiology</em> 316 (2): e241447. <a href="https://doi.org/10.1148/radiol.241447">https://doi.org/10.1148/radiol.241447</a>.
+</div>
+<div id="ref-clevert2016" class="csl-entry" role="listitem">
+Clevert, D.-A., T. Unterthiner, and S. Hochreiter. 2016. <span>“Fast and Accurate Deep Network Learning by Exponential Linear Units (<span>ELUs</span>).”</span> <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://arxiv.org/abs/1511.07289">https://arxiv.org/abs/1511.07289</a>.
+</div>
+<div id="ref-dufortlabbe2025" class="csl-entry" role="listitem">
+Dufort-Labbé, S., P. D’Oro, E. Nikishin, et al. 2025. <span>“<span>Maxwell</span>’s Demon at Work: Efficient Pruning by Leveraging Saturation of Neurons.”</span> <em>Transactions on Machine Learning Research</em>. <a href="https://arxiv.org/abs/2403.07688">https://arxiv.org/abs/2403.07688</a>.
+</div>
+<div id="ref-glorot2010" class="csl-entry" role="listitem">
+Glorot, X., and Y. Bengio. 2010. <span>“Understanding the Difficulty of Training Deep Feedforward Neural Networks.”</span> <em>Proceedings of the 13th International Conference on Artificial Intelligence and Statistics (AISTATS)</em>, 249–56.
+</div>
+<div id="ref-he2015" class="csl-entry" role="listitem">
+He, K., X. Zhang, S. Ren, and J. Sun. 2015. <span>“Delving Deep into Rectifiers: Surpassing Human-Level Performance on <span>ImageNet</span> Classification.”</span> <em>IEEE International Conference on Computer Vision (ICCV)</em>, 1026–34.
+</div>
+<div id="ref-he2016" class="csl-entry" role="listitem">
+He, K., X. Zhang, S. Ren, and J. Sun. 2016. <span>“Deep Residual Learning for Image Recognition.”</span> <em>IEEE Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 770–78. <a href="https://arxiv.org/abs/1512.03385">https://arxiv.org/abs/1512.03385</a>.
+</div>
+<div id="ref-horuz2025" class="csl-entry" role="listitem">
+Horuz, C. C., G. Kasenbacher, S. Higuchi, et al. 2025. <em>The Resurrection of the <span>ReLU</span></em>. <a href="https://arxiv.org/abs/2505.22074">https://arxiv.org/abs/2505.22074</a>.
+</div>
+<div id="ref-hu2016" class="csl-entry" role="listitem">
+Hu, H., R. Peng, Y.-W. Tai, and C.-K. Tang. 2016. <em>Network Trimming: A Data-Driven Neuron Pruning Approach Towards Efficient Deep Architectures</em>. <a href="https://arxiv.org/abs/1607.03250">https://arxiv.org/abs/1607.03250</a>.
+</div>
+<div id="ref-ioffe2015" class="csl-entry" role="listitem">
+Ioffe, S., and C. Szegedy. 2015. <span>“Batch Normalization: Accelerating Deep Network Training by Reducing Internal Covariate Shift.”</span> <em>International Conference on Machine Learning (ICML)</em>.
+</div>
+<div id="ref-klambauer2017" class="csl-entry" role="listitem">
+Klambauer, G., T. Unterthiner, A. Mayr, and S. Hochreiter. 2017. <span>“Self-Normalizing Neural Networks.”</span> <em>Advances in Neural Information Processing Systems 30 (NeurIPS)</em>.
+</div>
+<div id="ref-krizhevsky2009" class="csl-entry" role="listitem">
+Krizhevsky, A. 2009. <em>Learning Multiple Layers of Features from Tiny Images</em>. Technical report. University of Toronto.
+</div>
+<div id="ref-li2017" class="csl-entry" role="listitem">
+Li, H., A. Kadav, I. Durdanovic, H. Samet, and H. P. Graf. 2017. <span>“Pruning Filters for Efficient <span>ConvNets</span>.”</span> <em>International Conference on Learning Representations (ICLR)</em>. <a href="https://arxiv.org/abs/1608.08710">https://arxiv.org/abs/1608.08710</a>.
+</div>
+<div id="ref-li2022" class="csl-entry" role="listitem">
+Li, Y., K. Adamczewski, W. Li, S. Gu, R. Timofte, and L. Van Gool. 2022. <span>“Revisiting Random Channel Pruning for Neural Network Compression.”</span> <em>IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 191–201. <a href="https://doi.org/10.1109/CVPR52688.2022.00029">https://doi.org/10.1109/CVPR52688.2022.00029</a>.
+</div>
+<div id="ref-lu2020" class="csl-entry" role="listitem">
+Lu, L., Y. Shin, Y. Su, and G. E. Karniadakis. 2020. <span>“Dying <span>ReLU</span> and Initialization: Theory and Numerical Examples.”</span> <em>Communications in Computational Physics</em> 28 (5): 1671–706. <a href="https://doi.org/10.4208/cicp.OA-2020-0165">https://doi.org/10.4208/cicp.OA-2020-0165</a>.
+</div>
+<div id="ref-maas2013" class="csl-entry" role="listitem">
+Maas, A. L., A. Y. Hannun, and A. Y. Ng. 2013. <span>“Rectifier Nonlinearities Improve Neural Network Acoustic Models.”</span> <em>ICML Workshop on Deep Learning for Audio, Speech and Language Processing</em>.
+</div>
+<div id="ref-mishkin2016" class="csl-entry" role="listitem">
+Mishkin, D., and J. Matas. 2016. <span>“All You Need Is a Good Init.”</span> <em>International Conference on Learning Representations (ICLR)</em>.
+</div>
+<div id="ref-mittal2018" class="csl-entry" role="listitem">
+Mittal, D., S. Bhardwaj, M. M. Khapra, and B. Ravindran. 2018. <span>“Recovering from Random Pruning: On the Plasticity of Deep Convolutional Neural Networks.”</span> <em>IEEE Winter Conference on Applications of Computer Vision (WACV)</em>, 848–57. <a href="https://doi.org/10.1109/WACV.2018.00098">https://doi.org/10.1109/WACV.2018.00098</a>.
+</div>
+<div id="ref-nguyen2026" class="csl-entry" role="listitem">
+Nguyen, M. H., Q. B. Do, E. Pauwels, and P. Weiss. 2026. <span>“An Analytic Theory of Convolutional Neural Network Inverse Problems Solvers.”</span> <em>International Conference on Machine Learning (ICML)</em>. <a href="https://arxiv.org/abs/2601.10334">https://arxiv.org/abs/2601.10334</a>.
+</div>
+<div id="ref-ramachandran2017" class="csl-entry" role="listitem">
+Ramachandran, P., B. Zoph, and Q. V. Le. 2017. <em>Searching for Activation Functions</em>. <a href="https://arxiv.org/abs/1710.05941">https://arxiv.org/abs/1710.05941</a>.
+</div>
+<div id="ref-saxe2014" class="csl-entry" role="listitem">
+Saxe, A. M., J. L. McClelland, and S. Ganguli. 2014. <span>“Exact Solutions to the Nonlinear Dynamics of Learning in Deep Linear Neural Networks.”</span> <em>International Conference on Learning Representations (ICLR)</em>.
+</div>
+<div id="ref-schwarz1978" class="csl-entry" role="listitem">
+Schwarz, G. 1978. <span>“Estimating the Dimension of a Model.”</span> <em>The Annals of Statistics</em> 6 (2): 461–64. <a href="https://doi.org/10.1214/aos/1176344136">https://doi.org/10.1214/aos/1176344136</a>.
+</div>
+<div id="ref-shin2020" class="csl-entry" role="listitem">
+Shin, Y., and G. E. Karniadakis. 2020. <span>“Trainability of <span>ReLU</span> Networks and Data-Dependent Initialization.”</span> <em>Journal of Machine Learning for Modeling and Computing</em> 1 (1): 39–74. <a href="https://arxiv.org/abs/1907.09696">https://arxiv.org/abs/1907.09696</a>.
+</div>
+<div id="ref-srivastava2014" class="csl-entry" role="listitem">
+Srivastava, N., G. Hinton, A. Krizhevsky, I. Sutskever, and R. Salakhutdinov. 2014. <span>“Dropout: A Simple Way to Prevent Neural Networks from Overfitting.”</span> <em>Journal of Machine Learning Research</em> 15 (1): 1929–58.
+</div>
+<div id="ref-varoquaux2018" class="csl-entry" role="listitem">
+Varoquaux, G. 2018. <span>“Cross-Validation Failure: Small Sample Sizes Lead to Large Error Bars.”</span> <em>NeuroImage</em> 180: 68–77. <a href="https://doi.org/10.1016/j.neuroimage.2017.06.061">https://doi.org/10.1016/j.neuroimage.2017.06.061</a>.
+</div>
+<div id="ref-wang2023" class="csl-entry" role="listitem">
+Wang, W., J. Dai, Z. Chen, et al. 2023. <span>“<span>InternImage</span>: Exploring Large-Scale Vision Foundation Models with Deformable Convolutions.”</span> <em>IEEE/CVF Conference on Computer Vision and Pattern Recognition (CVPR)</em>, 14408–19. <a href="https://doi.org/10.1109/CVPR52729.2023.01385">https://doi.org/10.1109/CVPR52729.2023.01385</a>.
+</div>
+</div>
 <script>
 
 (function(){
@@ -1394,6 +1020,489 @@
 })();
 
 </script>
+</section>
 
-</body>
-</html>
+</main>
+<!-- /main column -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
+        }
+      }
+      return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+          if (!link.classList.contains('no-external-icon')) {
+          }
+        }
+      }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
+          if (lineIds.length > 0) {
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
+            }
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
+            }
+            placeBand(gutterDiv, el, lastEl);
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
