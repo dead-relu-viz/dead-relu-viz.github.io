@@ -27,7 +27,7 @@ resources:
 
 ::: {.callout-important appearance="simple"}
 ## Under Review {.unnumbered}
-This paper is [under review](https://www.journalovi.org/under-review.html) on the experimental track of the [Journal of Visualization and Interaction](https://www.journalovi.org/). See the [reviewing process](https://github.com/journalovi/2026-deadrelu/issues).
+This paper is [under review](https://www.journalovi.org/under-review.html) on the experimental track of the [Journal of Visualization and Interaction](https://www.journalovi.org/). See the [reviewing process](https://github.com/journalovi/jovi-submissions/issues/8).
 :::
 
 ::: {.callout-note appearance="simple" icon=false collapse=false}
